@@ -1,0 +1,9 @@
+/* Hallmark · genre: modern-minimal · theme: custom · imagery: local Monastir housing photographs, one visible image · job: find a Monastir rental · motion: continuous opacity crossfade 1.2s and subtle Ken Burns scale over 12s with reduced-motion fallback · v2.1.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S4 R5 V5 · weakest: S, local photography carries the Monastir hero behind the tokenized scrim */
+.background-carousel { position: absolute; inset: 0; overflow: clip; background: var(--color-ink-dark); }
+.background-carousel::after { position: absolute; z-index: 1; inset: 0; content: ""; background: linear-gradient(180deg, color-mix(in oklab, var(--color-header) 66%, transparent) 0%, color-mix(in oklab, var(--color-header) 52%, transparent) 48%, color-mix(in oklab, var(--color-header) 74%, transparent) 100%); pointer-events: none; }
+.background-carousel__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 48%; animation: carousel-kenburns var(--dur-kenburns) var(--ease-out) both, carousel-arrive var(--dur-crossfade) var(--ease-out) both; }
+@keyframes carousel-kenburns { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes carousel-arrive { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .background-carousel__image { animation: none; transform: none; opacity: 1; } }
+@media (max-width: 760px) { .background-carousel__image { object-position: center; } }

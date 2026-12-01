@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-label="Illustration schématique d'une carte de logements, inspirée du projet">
+<defs>
+  <pattern id="grid" width="110" height="86" patternUnits="userSpaceOnUse">
+    <path d="M0 0H110M0 0V86" fill="none" stroke="#263445" stroke-width="2"/>
+    <path d="M12 12H97M12 12V73M12 73H97M97 12V73" fill="none" stroke="#1d2a39" stroke-width="1"/>
+  </pattern>
+  <filter id="soft"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000" flood-opacity=".35"/></filter>
+</defs>
+<rect width="1200" height="720" rx="24" fill="#0d1520"/>
+<rect x="20" y="20" width="1160" height="680" rx="18" fill="#111c29"/>
+<path d="M20 20H1180V92H20Z" fill="#111923"/>
+<text x="54" y="66" fill="#f3f6fa" font-family="Arial,sans-serif" font-size="28" font-weight="700">LogEtd</text>
+<text x="168" y="66" fill="#95a7ba" font-family="Arial,sans-serif" font-size="19">Carte des logements</text>
+<rect x="20" y="92" width="1160" height="608" rx="0 0 18 18" fill="#101c29"/>
+<rect x="20" y="92" width="1160" height="608" fill="url(#grid)" opacity=".92"/>
+<!-- Routes stylisées, schématiques -->
+<path d="M-10 550 C210 450 325 550 510 422 S850 265 1215 325" fill="none" stroke="#34485c" stroke-width="20"/>
+<path d="M-10 550 C210 450 325 550 510 422 S850 265 1215 325" fill="none" stroke="#60768b" stroke-width="2" stroke-dasharray="13 12" opacity=".75"/>
+<path d="M230 710 C365 575 380 415 480 90" fill="none" stroke="#31475a" stroke-width="13"/>
+<path d="M805 700 C745 570 760 445 1045 92" fill="none" stroke="#31475a" stroke-width="13"/>
+<path d="M505 95 C525 250 590 410 595 700" fill="none" stroke="#27394b" stroke-width="8"/>
+<path d="M60 280H1145M84 640H1090M95 174H1100" fill="none" stroke="#26394b" stroke-width="5" opacity=".9"/>
+<text x="105" y="255" fill="#9aabba" font-family="Arial,sans-serif" font-size="21">Centre-ville</text>
+<text x="810" y="205" fill="#9aabba" font-family="Arial,sans-serif" font-size="21">Quartier résidentiel</text>
+<text x="510" y="650" fill="#93a7ba" font-family="Arial,sans-serif" font-size="25" font-weight="600">Monastir</text>
+<text x="75" y="670" fill="#8799aa" font-family="Arial,sans-serif" font-size="15">© OpenStreetMap contributors</text>
+<!-- Marqueurs de logements -->
+<g filter="url(#soft)">
+ <g transform="translate(305 374)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#ef6b43"/><circle cy="28" r="8" fill="#fff2e9"/></g>
+ <g transform="translate(420 458)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#ef6b43"/><circle cy="28" r="8" fill="#fff2e9"/></g>
+ <g transform="translate(558 325)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#00b5a4"/><circle cy="28" r="8" fill="#e5fffb"/></g>
+ <g transform="translate(685 480)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#ef6b43"/><circle cy="28" r="8" fill="#fff2e9"/></g>
+ <g transform="translate(786 365)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#ef6b43"/><circle cy="28" r="8" fill="#fff2e9"/></g>
+ <g transform="translate(930 475)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#00b5a4"/><circle cy="28" r="8" fill="#e5fffb"/></g>
+ <g transform="translate(1030 300)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#ef6b43"/><circle cy="28" r="8" fill="#fff2e9"/></g>
+ <g transform="translate(367 240)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#ef6b43"/><circle cy="28" r="8" fill="#fff2e9"/></g>
+ <g transform="translate(875 570)"><path d="M0 0C-20 0-31 13-31 30c0 22 31 56 31 56S31 52 31 30C31 13 20 0 0 0Z" fill="#ef6b43"/><circle cy="28" r="8" fill="#fff2e9"/></g>
+</g>
+<g transform="translate(58 112)"><rect width="210" height="48" rx="12" fill="#182535" stroke="#33495e"/><circle cx="23" cy="24" r="8" fill="#ef6b43"/><text x="43" y="31" fill="#eaf0f5" font-family="Arial,sans-serif" font-size="17">Logements disponibles</text></g>
+<g transform="translate(1070 112)"><rect width="66" height="108" rx="13" fill="#162231" stroke="#33495e"/><text x="24" y="43" fill="#f1f5f8" font-family="Arial,sans-serif" font-size="27">+</text><path d="M18 56H48" stroke="#43566b"/><text x="26" y="94" fill="#f1f5f8" font-family="Arial,sans-serif" font-size="31">−</text></g>
+<g transform="translate(430 150)" filter="url(#soft)"><rect width="316" height="112" rx="17" fill="#172331" stroke="#34475b"/><text x="20" y="38" fill="#f5f7fa" font-family="Arial,sans-serif" font-size="19" font-weight="700">Logement à proximité</text><text x="20" y="70" fill="#c5d0da" font-family="Arial,sans-serif" font-size="16">Monastir · annonce sélectionnée</text><text x="20" y="96" fill="#00d2bd" font-family="Arial,sans-serif" font-size="16">Voir l’annonce  →</text></g>
+</svg>

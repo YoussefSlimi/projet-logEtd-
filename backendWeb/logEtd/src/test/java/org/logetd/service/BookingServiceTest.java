@@ -8,6 +8,7 @@ import org.logetd.domain.listing.Listing;
 import org.logetd.domain.listing.Place;
 import org.logetd.domain.listing.PlaceRepository;
 import org.logetd.domain.user.User;
+import org.logetd.dto.BookingPageResponse;
 import org.logetd.dto.BookingRequest;
 import org.logetd.dto.BookingResponse;
 import org.logetd.shared.ApiException;
@@ -18,9 +19,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -181,6 +185,50 @@ class BookingServiceTest {
         assertEquals(BookingStatus.ACCEPTED, service.accept(owner, 7L).status());
         assertEquals(BookingStatus.DEPOSIT_PENDING, service.markDepositPending(owner, 7L).status());
         assertEquals(BookingStatus.CONFIRMED, service.confirmDeposit(owner, 7L).status());
+    }
+
+    @Test
+    void listForTenantIsScopedToTenantAndReturnsDto() {
+        when(bookingRepository.findByTenantIdOrderByIdAsc(eq(1L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(booking(BookingStatus.CONFIRMED))));
+
+        BookingPageResponse response = service.list(tenant, 0, 20);
+
+        assertEquals(1, response.content().size());
+        assertEquals(7L, response.content().get(0).id());
+        assertEquals(BookingStatus.CONFIRMED, response.content().get(0).status());
+        assertEquals(0, response.page());
+        assertEquals(20, response.size());
+        verify(bookingRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void listForOwnerIsScopedToOwnedListings() {
+        when(bookingRepository.findByListingOwnerIdOrderByIdAsc(eq(2L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(booking(BookingStatus.REQUESTED))));
+
+        assertEquals(1, service.list(owner, 0, 20).content().size());
+        verify(bookingRepository, never()).findByTenantIdOrderByIdAsc(any(), any());
+    }
+
+    @Test
+    void listForAdminReturnsAllBookings() {
+        when(bookingRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(booking(BookingStatus.REQUESTED))));
+
+        assertEquals(1, service.list(user(3L, Role.ADMIN), 0, 20).content().size());
+        verify(bookingRepository, never()).findByTenantIdOrderByIdAsc(any(), any());
+        verify(bookingRepository, never()).findByListingOwnerIdOrderByIdAsc(any(), any());
+    }
+
+    @Test
+    void listRejectsInvalidPaging() {
+        assertEquals("INVALID_PAGE", assertThrows(ApiException.class,
+                () -> service.list(tenant, -1, 20)).getCode());
+        assertEquals("INVALID_PAGE_SIZE", assertThrows(ApiException.class,
+                () -> service.list(tenant, 0, 0)).getCode());
+        assertEquals("PAGE_SIZE_TOO_LARGE", assertThrows(ApiException.class,
+                () -> service.list(tenant, 0, 51)).getCode());
     }
 
     private User user(Long id, Role role) {

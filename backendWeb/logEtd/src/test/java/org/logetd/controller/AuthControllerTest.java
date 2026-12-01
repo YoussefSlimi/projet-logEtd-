@@ -46,7 +46,7 @@ class AuthControllerTest {
                                 {
                                   "phone": "+21612345678",
                                   "email": "etudiant@monastir.tn",
-                                  "password": "password123",
+                                  "password": "Password123!",
                                   "fullName": "Etudiant Test",
                                   "role": "TENANT"
                                 }
@@ -84,7 +84,7 @@ class AuthControllerTest {
                                 {
                                   "phone": "+21612345678",
                                   "email": "admin@monastir.tn",
-                                  "password": "password123",
+                                  "password": "Password123!",
                                   "fullName": "Admin",
                                   "role": "ADMIN"
                                 }
@@ -122,7 +122,7 @@ class AuthControllerTest {
 
     @Test
     void protectedRouteWithoutTokenReturns401WithStandardError() throws Exception {
-        mockMvc.perform(get("/api/v1/listings"))
+        mockMvc.perform(get("/api/v1/listings/mine"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
                 .andExpect(jsonPath("$.timestamp").exists());

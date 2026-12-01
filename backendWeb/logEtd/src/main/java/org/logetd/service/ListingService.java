@@ -9,11 +9,13 @@ import org.logetd.domain.listing.PlaceRepository;
 import org.logetd.domain.user.User;
 import org.logetd.dto.ListingRequest;
 import org.logetd.dto.ListingResponse;
+import org.logetd.dto.PhotoFile;
 import org.logetd.dto.PhotoResponse;
 import org.logetd.dto.PlaceRequest;
 import org.logetd.dto.PlaceResponse;
 import org.logetd.shared.ApiErrorResponse;
 import org.logetd.shared.ApiException;
+import org.logetd.shared.Coordinates;
 import org.logetd.shared.ListingStatus;
 import org.logetd.shared.Role;
 import org.springframework.http.HttpStatus;
@@ -63,6 +65,15 @@ public class ListingService {
         return toResponse(listingRepository.save(listing), true);
     }
 
+    /** Espace propriétaire : toutes ses annonces, quel que soit leur statut, les plus récentes d'abord. */
+    @Transactional(readOnly = true)
+    public List<ListingResponse> mine(User owner) {
+        requireOwner(owner);
+        return listingRepository.findByOwnerIdOrderByIdDesc(owner.getId()).stream()
+                .map(listing -> toResponse(listing, true))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public ListingResponse getById(Long id, User viewer) {
         Listing listing = listingRepository.findById(id)
@@ -70,7 +81,48 @@ public class ListingService {
                         "Annonce introuvable."));
         boolean privileged = viewer != null
                 && (Objects.equals(viewer.getId(), listing.getOwner().getId()) || viewer.getRole() == Role.ADMIN);
+        if (listing.getStatus() != ListingStatus.PUBLISHED && !privileged) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "LISTING_NOT_VISIBLE",
+                    "Cette annonce n'est pas visible.");
+        }
         return toResponse(listing, privileged);
+    }
+
+    /** Photos d'une annonce visible : PUBLISHED pour tous, sinon propriétaire ou ADMIN (D-013). */
+    @Transactional(readOnly = true)
+    public List<PhotoResponse> photos(Long listingId, User viewer) {
+        Listing listing = readableListing(listingId, viewer);
+        return listingPhotoRepository.findByListingIdOrderBySortOrderAsc(listing.getId()).stream()
+                .map(PhotoResponse::from)
+                .toList();
+    }
+
+    /** Octets d'une photo, sans exposer le chemin de stockage. */
+    @Transactional(readOnly = true)
+    public PhotoFile photoFile(Long listingId, Long photoId, User viewer) {
+        readableListing(listingId, viewer);
+        ListingPhoto photo = listingPhotoRepository.findById(photoId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PHOTO_NOT_FOUND",
+                        "Photo introuvable."));
+        Long photoListingId = photo.getListing() == null ? null : photo.getListing().getId();
+        if (!Objects.equals(photoListingId, listingId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PHOTO_NOT_FOUND", "Photo introuvable.");
+        }
+        return fileStorageService.read(photo.getPath());
+    }
+
+    private Listing readableListing(Long id, User viewer) {
+        Listing listing = listingRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LISTING_NOT_FOUND",
+                        "Annonce introuvable."));
+        boolean privileged = viewer != null
+                && (viewer.getRole() == Role.ADMIN
+                || (viewer.getRole() == Role.OWNER && Objects.equals(viewer.getId(), listing.getOwner().getId())));
+        if (listing.getStatus() != ListingStatus.PUBLISHED && !privileged) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "LISTING_PHOTOS_FORBIDDEN",
+                    "Cette annonce n'est pas visible.");
+        }
+        return listing;
     }
 
     public ListingResponse update(User owner, Long id, ListingRequest request) {
@@ -155,15 +207,35 @@ public class ListingService {
     }
 
     private void applyRequest(Listing listing, ListingRequest request) {
+        validateCoordinates(request.latitude(), request.longitude());
         listing.setTitle(request.title());
         listing.setDescription(request.description());
         listing.setCity(request.city() == null || request.city().isBlank() ? "Monastir" : request.city());
         listing.setExactAddress(request.exactAddress());
+        listing.setLatitude(request.latitude());
+        listing.setLongitude(request.longitude());
         listing.setGenderRule(request.genderRule());
         listing.setDistrict(request.district());
         listing.setFurnished(Boolean.TRUE.equals(request.furnished()));
         listing.setChargesIncluded(Boolean.TRUE.equals(request.chargesIncluded()));
         listing.setInternetIncluded(Boolean.TRUE.equals(request.internetIncluded()));
+    }
+
+    private void validateCoordinates(Double latitude, Double longitude) {
+        if ((latitude == null) != (longitude == null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COORDINATES",
+                    "Latitude et longitude doivent être fournies ensemble.",
+                    List.of(new ApiErrorResponse.FieldIssue("latitude", "longitude requis avec latitude")));
+        }
+        if (latitude == null) {
+            return;
+        }
+        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COORDINATES",
+                    "Coordonnées hors bornes : latitude [-90, 90], longitude [-180, 180].",
+                    List.of(new ApiErrorResponse.FieldIssue("latitude", "-90..90"),
+                            new ApiErrorResponse.FieldIssue("longitude", "-180..180")));
+        }
     }
 
     private Listing ownedListing(User owner, Long id) {
@@ -199,7 +271,8 @@ public class ListingService {
                 response.id(), response.title(), response.description(), response.city(),
                 null, response.genderRule(), response.status(), response.ownerId(),
                 response.photos(), response.places(), response.district(),
-                response.furnished(), response.chargesIncluded(), response.internetIncluded()
+                response.furnished(), response.chargesIncluded(), response.internetIncluded(),
+                Coordinates.roundPublic(response.latitude()), Coordinates.roundPublic(response.longitude())
         );
     }
 }

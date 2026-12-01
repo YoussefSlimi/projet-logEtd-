@@ -11,6 +11,8 @@ import org.logetd.domain.listing.PlaceRepository;
 import org.logetd.domain.user.User;
 import org.logetd.dto.ListingRequest;
 import org.logetd.dto.ListingResponse;
+import org.logetd.dto.PhotoFile;
+import org.logetd.dto.PhotoResponse;
 import org.logetd.dto.PlaceRequest;
 import org.logetd.shared.ApiException;
 import org.logetd.shared.GenderRule;
@@ -64,6 +66,34 @@ class ListingServiceTest {
         assertEquals("Monastir", response.city());
         assertEquals(1L, response.ownerId());
         assertEquals("Rue X, Monastir", response.exactAddress());
+    }
+
+    @Test
+    void createStoresExactCoordinatesForOwner() {
+        when(listingRepository.save(any(Listing.class))).thenAnswer(invocation -> {
+            Listing saved = invocation.getArgument(0);
+            saved.setId(10L);
+            return saved;
+        });
+        ListingRequest localized = new ListingRequest("Studio", "desc", "Monastir", "Rue X",
+                GenderRule.MIXED, "Sidi El Hani", false, false, false, 10.123456, 10.987654);
+
+        ListingResponse response = listingService.create(owner, localized);
+
+        assertEquals(10.123456, response.latitude());
+        assertEquals(10.987654, response.longitude());
+    }
+
+    @Test
+    void createRejectsIncompleteCoordinates() {
+        ListingRequest incomplete = new ListingRequest("Studio", "desc", "Monastir", "Rue X",
+                GenderRule.MIXED, "Sidi El Hani", false, false, false, 10.123456, null);
+
+        ApiException ex = assertThrows(ApiException.class, () -> listingService.create(owner, incomplete));
+
+        assertEquals(400, ex.getStatus().value());
+        assertEquals("INVALID_COORDINATES", ex.getCode());
+        verify(listingRepository, never()).save(any());
     }
 
     @Test
@@ -173,6 +203,7 @@ class ListingServiceTest {
     @Test
     void getByIdMasksExactAddressForOtherUsers() {
         Listing listing = listing(10L, owner);
+        listing.setStatus(ListingStatus.PUBLISHED);
         when(listingRepository.findById(10L)).thenReturn(Optional.of(listing));
 
         ListingResponse visitor = listingService.getById(10L, user(2L, Role.TENANT));
@@ -182,6 +213,108 @@ class ListingServiceTest {
         assertNull(visitor.exactAddress());
         assertEquals("Rue X, Monastir", ownerView.exactAddress());
         assertEquals("Rue X, Monastir", adminView.exactAddress());
+    }
+
+    @Test
+    void getByIdHidesUnpublishedListingFromAnonymousVisitor() {
+        when(listingRepository.findById(10L)).thenReturn(Optional.of(listing(10L, owner)));
+
+        ApiException ex = assertThrows(ApiException.class, () -> listingService.getById(10L, null));
+
+        assertEquals("LISTING_NOT_VISIBLE", ex.getCode());
+        assertEquals(403, ex.getStatus().value());
+    }
+
+    @Test
+    void getByIdShowsUnpublishedListingToItsOwner() {
+        when(listingRepository.findById(10L)).thenReturn(Optional.of(listing(10L, owner)));
+
+        assertEquals(10L, listingService.getById(10L, owner).id());
+    }
+
+    @Test
+    void photosOfPublishedListingAreVisibleToTenantAsUrls() {
+        Listing listing = listing(10L, owner);
+        listing.setStatus(ListingStatus.PUBLISHED);
+        when(listingRepository.findById(10L)).thenReturn(Optional.of(listing));
+        when(listingPhotoRepository.findByListingIdOrderBySortOrderAsc(10L))
+                .thenReturn(List.of(photo(1L, listing, "a.jpg")));
+
+        List<PhotoResponse> photos = listingService.photos(10L, user(2L, Role.TENANT));
+
+        assertEquals(1, photos.size());
+        assertEquals("/api/v1/listings/10/photos/1", photos.get(0).url());
+    }
+
+    @Test
+    void photosOfDraftListingRequireOwnerOrAdmin() {
+        Listing listing = listing(10L, owner);
+        when(listingRepository.findById(10L)).thenReturn(Optional.of(listing));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> listingService.photos(10L, user(2L, Role.TENANT)));
+        assertEquals("LISTING_PHOTOS_FORBIDDEN", ex.getCode());
+
+        when(listingPhotoRepository.findByListingIdOrderBySortOrderAsc(10L)).thenReturn(List.of());
+        assertEquals(0, listingService.photos(10L, owner).size());
+        assertEquals(0, listingService.photos(10L, user(3L, Role.ADMIN)).size());
+    }
+
+    @Test
+    void photoFileReturnsBytesOfVisiblePhoto() {
+        Listing listing = listing(10L, owner);
+        listing.setStatus(ListingStatus.PUBLISHED);
+        when(listingRepository.findById(10L)).thenReturn(Optional.of(listing));
+        when(listingPhotoRepository.findById(1L)).thenReturn(Optional.of(photo(1L, listing, "a.jpg")));
+        when(fileStorageService.read("a.jpg")).thenReturn(new PhotoFile(new byte[]{1, 2}, "image/jpeg"));
+
+        PhotoFile file = listingService.photoFile(10L, 1L, user(2L, Role.TENANT));
+
+        assertArrayEquals(new byte[]{1, 2}, file.content());
+        assertEquals("image/jpeg", file.contentType());
+    }
+
+    @Test
+    void photoFileRejectsPhotoFromAnotherListing() {
+        Listing listing = listing(10L, owner);
+        listing.setStatus(ListingStatus.PUBLISHED);
+        Listing other = listing(99L, owner);
+        when(listingRepository.findById(10L)).thenReturn(Optional.of(listing));
+        when(listingPhotoRepository.findById(1L)).thenReturn(Optional.of(photo(1L, other, "a.jpg")));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> listingService.photoFile(10L, 1L, user(2L, Role.TENANT)));
+
+        assertEquals("PHOTO_NOT_FOUND", ex.getCode());
+        verify(fileStorageService, never()).read(any());
+    }
+
+    private ListingPhoto photo(Long id, Listing listing, String path) {
+        ListingPhoto photo = new ListingPhoto();
+        photo.setId(id);
+        photo.setListing(listing);
+        photo.setPath(path);
+        return photo;
+    }
+
+    @Test
+    void mineReturnsOwnerListingsWithFullAddress() {
+        Listing listing = listing(10L, owner);
+        when(listingRepository.findByOwnerIdOrderByIdDesc(owner.getId())).thenReturn(List.of(listing));
+
+        List<ListingResponse> result = listingService.mine(owner);
+
+        assertEquals(1, result.size());
+        assertEquals("Rue X, Monastir", result.get(0).exactAddress());
+    }
+
+    @Test
+    void mineRejectsTenant() {
+        ApiException ex = assertThrows(ApiException.class,
+                () -> listingService.mine(user(2L, Role.TENANT)));
+
+        assertEquals(403, ex.getStatus().value());
+        verifyNoInteractions(listingRepository);
     }
 
     private List<MultipartFile> files(int count) {

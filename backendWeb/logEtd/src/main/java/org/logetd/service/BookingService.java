@@ -5,6 +5,7 @@ import org.logetd.domain.booking.BookingRepository;
 import org.logetd.domain.listing.Place;
 import org.logetd.domain.listing.PlaceRepository;
 import org.logetd.domain.user.User;
+import org.logetd.dto.BookingPageResponse;
 import org.logetd.dto.BookingRequest;
 import org.logetd.dto.BookingResponse;
 import org.logetd.shared.ApiErrorResponse;
@@ -13,6 +14,10 @@ import org.logetd.shared.BookingStatus;
 import org.logetd.shared.Role;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,12 +35,47 @@ public class BookingService {
             BookingStatus.REQUESTED, BookingStatus.ACCEPTED, BookingStatus.DEPOSIT_PENDING,
             BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS);
 
+    /** Taille maximale d'une page, alignée sur les autres endpoints paginés. */
+    public static final int MAX_PAGE_SIZE = 50;
+
     private final BookingRepository bookingRepository;
     private final PlaceRepository placeRepository;
 
     public BookingService(BookingRepository bookingRepository, PlaceRepository placeRepository) {
         this.bookingRepository = bookingRepository;
         this.placeRepository = placeRepository;
+    }
+
+    /**
+     * Historique paginé des réservations. Le périmètre dépend du rôle :
+     * TENANT → ses demandes, OWNER → celles de ses annonces, ADMIN → toutes.
+     * Seuls des DTO sont renvoyés, jamais les entités JPA.
+     */
+    @Transactional(readOnly = true)
+    public BookingPageResponse list(User viewer, int page, int size) {
+        if (page < 0) {
+            throw badPage("INVALID_PAGE", "La page doit être positive ou nulle.", "page");
+        }
+        if (size < 1) {
+            throw badPage("INVALID_PAGE_SIZE", "La taille de page doit être au moins 1.", "size");
+        }
+        if (size > MAX_PAGE_SIZE) {
+            throw badPage("PAGE_SIZE_TOO_LARGE", "La taille de page ne peut pas dépasser 50.", "size");
+        }
+        if (viewer == null || viewer.getRole() == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "BOOKING_LIST_FORBIDDEN",
+                    "Ce rôle ne peut pas consulter les réservations.");
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<Booking> result = switch (viewer.getRole()) {
+            case TENANT -> bookingRepository.findByTenantIdOrderByIdAsc(viewer.getId(), pageable);
+            case OWNER -> bookingRepository.findByListingOwnerIdOrderByIdAsc(viewer.getId(), pageable);
+            case ADMIN -> bookingRepository.findAll(pageable);
+        };
+        return new BookingPageResponse(
+                result.getContent().stream().map(BookingResponse::from).toList(),
+                page, size, result.getTotalElements(), result.getTotalPages());
     }
 
     public BookingResponse request(User tenant, BookingRequest request) {
@@ -132,5 +172,10 @@ public class BookingService {
         return new ApiException(HttpStatus.CONFLICT, "BOOKING_DATES_UNAVAILABLE",
                 "Ces dates ne sont plus disponibles.",
                 List.of(new ApiErrorResponse.FieldIssue("startDate", "overlap")));
+    }
+
+    private ApiException badPage(String code, String message, String field) {
+        return new ApiException(HttpStatus.BAD_REQUEST, code, message,
+                List.of(new ApiErrorResponse.FieldIssue(field, "valeur invalide")));
     }
 }

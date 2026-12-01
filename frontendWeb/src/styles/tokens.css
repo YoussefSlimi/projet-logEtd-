@@ -1,12 +1,215 @@
+/* Rimberio · shared application tokens · black marble, gold and white · applied to every screen of logEtd */
+/* The reference template leaves --gold, --gold-hover, --bg-dark, --text-white and --text-muted undefined; rimberio.css defines them. */
+
 :root {
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.563rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-paper: oklch(97% 0.008 250); --color-paper-2: oklch(94% 0.012 250); --color-paper-3: oklch(90% 0.018 250);
-  --color-ink: oklch(22% 0.055 255); --color-ink-2: oklch(37% 0.045 255); --color-muted: oklch(52% 0.035 255);
-  --color-rule: oklch(78% 0.025 255); --color-accent: oklch(43% 0.13 194); --color-accent-ink: oklch(99% 0.005 194); --color-focus: oklch(54% 0.16 195);
-  --color-error: oklch(48% 0.16 28); --color-success: oklch(46% 0.1 150);
-  --font-display: "Segoe UI", system-ui, sans-serif; --font-body: "Segoe UI", system-ui, sans-serif; --font-outlier: var(--font-body);
-  --radius-card: 4px; --radius-input: 3px; --radius-pill: 999px;
-  --container: 1120px; --gutter: 48px;
+  color-scheme: dark;
+
+  /* Rimberio reference palette, shared by every screen of the application */
+  --color-ink-dark: #FFFFFF;
+  --color-ink: var(--color-ink-dark);
+  --color-header: #151616;
+  --color-header-ink: #FFFFFF;
+  --color-chip-dark: #1D1E1E;
+
+  --color-cta: #D6A64C;
+  --color-cta-hover: #F3C86F;
+
+  --color-link: #D6A64C;
+  --color-link-on-dark: #F3C86F;
+  --color-link-on-dark-hover: #FFE0A3;
+  --color-link-active: #F3C86F;
+
+  --color-surface-page: #151616;
+  --color-surface-tinted: #1D1E1E;
+  --color-surface-muted: #1B1C1C;
+  --color-surface-card: #1D1E1E;
+  --color-divider: rgba(255, 255, 255, 0.12);
+
+  --color-text-secondary: #A9AAA8;
+  --color-ink-dark-muted: #C9CACA;
+  --color-badge: #D6A64C;
+  --color-badge-ink: #151616;
+  --color-card-border: rgba(255, 255, 255, 0.14);
+
+  /* Black, gold and white property-poster register, measured from frontendWeb/docs/*.pptx */
+  --color-poster-bg: #100000;
+  --color-poster-charcoal: #1F2120;
+  --color-poster-paper: #FDFDFD;
+  --color-poster-cream: #F7F4ED;
+  --color-poster-rule: #E5DDCA;
+  --color-poster-border: #D5C8A8;
+  --color-poster-gold: #CB8A1F;
+  --color-poster-gold-light: #FFD379;
+  --color-poster-gold-line: #D9B65A;
+  --color-poster-gold-deep: #8A6828;
+  --color-poster-ink: #2F2416;
+
+  /* Semantic aliases consumed across application sheets and MUI theme */
+  --color-canvas: var(--color-surface-page);
+  --color-surface: var(--color-surface-muted);
+  --color-surface-raised: var(--color-surface-tinted);
+  --color-ink-2: var(--color-ink-dark-muted);
+  --color-muted: var(--color-text-secondary);
+  --color-line: var(--color-divider);
+  --color-accent: var(--color-cta);
+  --color-accent-ink: #151616;
+  --color-action: var(--color-cta);
+  --color-action-ink: #151616;
+  --color-action-hover: var(--color-cta-hover);
+  --color-selected: var(--color-surface-tinted);
+  --color-editorial: var(--color-link);
+  --color-focus: var(--color-cta);
+
+  --color-error: #FF8A80;
+  --color-error-bg: #3B1F1F;
+  --color-success: #7BD88F;
+  --color-success-bg: #173526;
+
+  --color-status-neutral: var(--color-text-secondary);
+  --color-status-neutral-bg: var(--color-surface-muted);
+  --color-status-pending: #F3C86F;
+  --color-status-pending-bg: #332914;
+  --color-status-success: var(--color-success);
+  --color-status-success-bg: var(--color-success-bg);
+  --color-status-refused: var(--color-error);
+  --color-status-refused-bg: var(--color-error-bg);
+
+  --color-brand: var(--color-cta-hover);
+  --color-paper: var(--color-surface-page);
+  --color-paper-2: var(--color-surface-muted);
+  --color-paper-3: var(--color-surface-tinted);
+  --color-rule: var(--color-divider);
+  --color-rule-2: var(--color-card-border);
+  --color-accent-wash: var(--color-surface-tinted);
+  --color-graphite: var(--color-ink-dark);
+  --color-graphite-ink: var(--color-header-ink);
+  --color-map-pin: var(--color-cta);
+  --color-map-pin-selected: var(--color-badge);
+
+  /* Typography */
+  --font-body: "Montserrat", "Montserrat Fallback", system-ui, arial;
+  --font-headline: "Montserrat", "Montserrat Fallback", system-ui, arial;
+  --font-poster: "Bodoni MT", Didot, "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-display: var(--font-headline);
+  --font-caption: var(--font-body);
+  --font-editorial: var(--font-body);
+  --font-outlier: ui-monospace, monospace;
+
+  /* Spacing scale */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  /* Type scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.563rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.5rem;
+  --text-h1: 2.5rem;
+  --text-h2: 2.5rem;
+  --text-poster: clamp(2.5rem, 4vw, 3.5rem);
+  --tracking-heading: -0.8px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --dur-crossfade: 1200ms;
+  --dur-kenburns: 12000ms;
+
+  /* Radius scale (2, 4, 6, 8, 10, 100 px only) */
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-pill: 100px;
+
+  --radius-control: var(--radius-4);
+  --radius-input: var(--radius-4);
+  --radius-surface: var(--radius-6);
+  --radius-card: var(--radius-10);
+
+  /* Layout */
+  --page-header-height: 3.75rem;
+  --container-max: 1200px;
+  --container-home-max: 1325px;
+  --container: var(--container-max);
+  --gutter: 48px;
 }
+
+/* Thème clair / jour : même langage or-papier, sur fonds lisibles. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-ink-dark: #2F2416;
+  --color-ink: #2F2416;
+  --color-header: #F7F4ED;
+  --color-header-ink: #2F2416;
+  --color-chip-dark: #EDE6D8;
+
+  --color-cta: #A9771D;
+  --color-cta-hover: #8A6828;
+
+  --color-link: #8A6828;
+  --color-link-on-dark: #8A6828;
+  --color-link-on-dark-hover: #6E521C;
+  --color-link-active: #8A6828;
+
+  --color-surface-page: #F7F4ED;
+  --color-surface-tinted: #FFFFFF;
+  --color-surface-muted: #F0EBE0;
+  --color-surface-card: #FFFFFF;
+  --color-divider: rgba(47, 36, 22, 0.16);
+
+  --color-text-secondary: #6A5D48;
+  --color-ink-dark-muted: #5A4E3B;
+  --color-badge: #A9771D;
+  --color-badge-ink: #FFFFFF;
+  --color-card-border: rgba(47, 36, 22, 0.18);
+
+  --color-accent-ink: #FFFFFF;
+  --color-action-ink: #FFFFFF;
+  --color-selected: #EDE6D8;
+  --color-focus: #8A6828;
+  --color-error: #A3261B;
+  --color-error-bg: #FBE9E7;
+  --color-success: #236B3C;
+  --color-success-bg: #E7F3EA;
+
+  --color-status-neutral: #6A5D48;
+  --color-status-neutral-bg: #F0EBE0;
+  --color-status-pending: #8A6828;
+  --color-status-pending-bg: #F4E9D4;
+  --color-status-success: #236B3C;
+  --color-status-success-bg: #E7F3EA;
+  --color-status-refused: #A3261B;
+  --color-status-refused-bg: #FBE9E7;
+
+  --color-brand: #8A6828;
+  --color-paper: #F7F4ED;
+  --color-paper-2: #F0EBE0;
+  --color-paper-3: #FFFFFF;
+  --color-rule: rgba(47, 36, 22, 0.16);
+  --color-rule-2: rgba(47, 36, 22, 0.18);
+  --color-accent-wash: #F4E9D4;
+  --color-graphite: #2F2416;
+  --color-graphite-ink: #FFFFFF;
+  --color-map-pin: #A9771D;
+  --color-map-pin-selected: #8A6828;
+}
+
+@media (max-width: 60rem) { :root { --gutter: 24px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; } }

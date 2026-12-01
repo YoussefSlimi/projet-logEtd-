@@ -103,10 +103,19 @@ class ListingSearchControllerTest {
     }
 
     @Test
-    void searchRequiresAuthentication() throws Exception {
-        mockMvc.perform(get("/api/v1/listings"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    void searchAndMapAreReadableAnonymously() throws Exception {
+        when(listingRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/v1/listings").param("city", "Monastir"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.code").doesNotExist());
+        mockMvc.perform(get("/api/v1/listings/map").param("city", "Monastir").param("limit", "500"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+
+        verifyNoInteractions(userRepository);
     }
 
     private String bearer() {

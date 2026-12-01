@@ -1,21 +1,15 @@
 package org.logetd.websocket;
 
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jws;
-import io.jsonwebtoken.Claims;
 import org.logetd.domain.user.User;
-import org.logetd.domain.user.UserRepository;
 import org.logetd.dto.MessageRequest;
 import org.logetd.dto.WebSocketAck;
 import org.logetd.dto.WebSocketFrame;
-import org.logetd.security.JwtService;
 import org.logetd.service.MessagingService;
 import org.logetd.service.MessageBroadcaster;
+import org.logetd.service.WebSocketTicketService;
 import org.logetd.shared.ApiErrorResponse;
 import org.logetd.shared.ApiException;
-import org.logetd.shared.UserStatus;
 import tools.jackson.databind.ObjectMapper;
-import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -31,29 +25,28 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * WebSocket brut : le JWT est fourni au handshake (query {@code token} ou en-tête Authorization),
- * puis vérifié ici avant toute lecture/écriture. Une trame {@code SUBSCRIBE} abonne la session
- * à une réservation, une trame {@code MESSAGE} utilise le même service que le repli REST.
+ * WebSocket brut : le handshake n'accepte qu'un ticket court à usage unique transmis par
+ * {@code ?ticket=}, obtenu via {@code POST /api/v1/ws/ticket} avec l'access token. Ni le JWT ni
+ * l'en-tête Bearer ne sont acceptés ici, afin qu'aucun secret ne figure dans une URL (ARR-06).
+ * Une trame {@code SUBSCRIBE} abonne la session à une réservation, une trame {@code MESSAGE}
+ * utilise le même service que le repli REST.
  */
 @Component
 public class MessagingWebSocketHandler extends TextWebSocketHandler {
 
     public static final int MAX_FRAME_LENGTH = 8192;
 
-    private final JwtService jwtService;
-    private final UserRepository userRepository;
+    private final WebSocketTicketService ticketService;
     private final MessagingService messagingService;
     private final MessageBroadcaster broadcaster;
     private final ObjectMapper objectMapper;
     private final Map<String, User> authenticatedUsers = new ConcurrentHashMap<>();
 
-    public MessagingWebSocketHandler(JwtService jwtService,
-                                     UserRepository userRepository,
+    public MessagingWebSocketHandler(WebSocketTicketService ticketService,
                                      MessagingService messagingService,
                                      MessageBroadcaster broadcaster,
                                      ObjectMapper objectMapper) {
-        this.jwtService = jwtService;
-        this.userRepository = userRepository;
+        this.ticketService = ticketService;
         this.messagingService = messagingService;
         this.broadcaster = broadcaster;
         this.objectMapper = objectMapper;
@@ -61,27 +54,15 @@ public class MessagingWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
-        String token = extractToken(session);
-        if (token == null) {
-            reject(session, "UNAUTHENTICATED", "Token JWT manquant.");
+        String ticket = ticketFromQuery(session.getUri());
+        if (ticket == null) {
+            reject(session, "UNAUTHENTICATED", "Ticket WebSocket manquant.");
             return;
         }
         try {
-            Jws<Claims> claims = jwtService.parse(token);
-            if (!jwtService.isAccessToken(claims)) {
-                reject(session, "INVALID_TOKEN", "Access token attendu.");
-                return;
-            }
-            User user = userRepository.findById(jwtService.extractUserId(claims))
-                    .filter(candidate -> candidate.getStatus() == UserStatus.ACTIVE)
-                    .orElse(null);
-            if (user == null) {
-                reject(session, "UNAUTHENTICATED", "Compte introuvable ou inactif.");
-                return;
-            }
-            authenticatedUsers.put(session.getId(), user);
-        } catch (JwtException | IllegalArgumentException ex) {
-            reject(session, "INVALID_TOKEN", "Token JWT invalide ou expiré.");
+            authenticatedUsers.put(session.getId(), ticketService.consume(ticket));
+        } catch (ApiException ex) {
+            reject(session, ex.getCode(), ex.getMessage());
         }
     }
 
@@ -139,21 +120,14 @@ public class MessagingWebSocketHandler extends TextWebSocketHandler {
         broadcaster.unsubscribe(session);
     }
 
-    private String extractToken(WebSocketSession session) {
-        String header = session.getHandshakeHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.startsWith("Bearer ")) {
-            return header.substring(7);
-        }
-        return tokenFromQuery(session.getUri());
-    }
-
-    private String tokenFromQuery(URI uri) {
+    /** Seul le paramètre {@code ticket} est accepté : {@code token} et Bearer sont ignorés. */
+    private String ticketFromQuery(URI uri) {
         if (uri == null || uri.getRawQuery() == null) {
             return null;
         }
         for (String pair : uri.getRawQuery().split("&")) {
             String[] parts = pair.split("=", 2);
-            if (parts.length == 2 && "token".equals(parts[0])) {
+            if (parts.length == 2 && "ticket".equals(parts[0])) {
                 return URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
             }
         }

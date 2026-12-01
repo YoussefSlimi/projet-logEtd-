@@ -37,8 +37,17 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        // Handshake HTTP du WebSocket : le JWT est vérifié dans le handler.
+                        // Handshake HTTP du WebSocket : un ticket court à usage unique est vérifié dans le handler.
                         .requestMatchers("/ws/messages").permitAll()
+                        // Espace propriétaire : route littérale déclarée avant le motif /listings/* (sinon permitAll).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/listings/mine").hasRole("OWNER")
+                        // Découverte anonyme : seuls les GET des annonces publiées et de leurs photos sont ouverts.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/listings",
+                                "/api/v1/listings/map",
+                                "/api/v1/listings/*",
+                                "/api/v1/listings/*/photos",
+                                "/api/v1/listings/*/photos/*").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/listings").hasRole("OWNER")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/listings/**").hasRole("OWNER")

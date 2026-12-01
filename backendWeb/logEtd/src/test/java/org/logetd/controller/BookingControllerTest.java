@@ -3,6 +3,7 @@ package org.logetd.controller;
 import org.junit.jupiter.api.Test;
 import org.logetd.domain.user.User;
 import org.logetd.domain.user.UserRepository;
+import org.logetd.dto.BookingPageResponse;
 import org.logetd.dto.BookingResponse;
 import org.logetd.security.JwtService;
 import org.logetd.service.BookingService;
@@ -24,6 +25,7 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -104,6 +106,36 @@ class BookingControllerTest {
                         .header("Authorization", bearer(1L, Role.TENANT)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    @Test
+    void listReturnsPaginatedBookingDtos() throws Exception {
+        when(bookingService.list(any(), eq(1), eq(20))).thenReturn(page());
+
+        mockMvc.perform(get("/api/v1/bookings?page=1&size=20")
+                        .header("Authorization", bearer(1L, Role.TENANT)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(7))
+                .andExpect(jsonPath("$.content[0].status").value("REQUESTED"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void listRejectsOversizedPage() throws Exception {
+        when(bookingService.list(any(), eq(0), eq(51))).thenThrow(new ApiException(
+                HttpStatus.BAD_REQUEST, "PAGE_SIZE_TOO_LARGE", "La taille de page ne peut pas dépasser 50."));
+
+        mockMvc.perform(get("/api/v1/bookings?size=51")
+                        .header("Authorization", bearer(3L, Role.ADMIN)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PAGE_SIZE_TOO_LARGE"));
+    }
+
+    private BookingPageResponse page() {
+        return new BookingPageResponse(java.util.List.of(response(BookingStatus.REQUESTED)),
+                1, 20, 1, 1);
     }
 
     private String payload() {

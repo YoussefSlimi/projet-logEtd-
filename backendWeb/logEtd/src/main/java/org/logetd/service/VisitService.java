@@ -5,6 +5,7 @@ import org.logetd.domain.booking.VisitRepository;
 import org.logetd.domain.listing.Listing;
 import org.logetd.domain.listing.ListingRepository;
 import org.logetd.domain.user.User;
+import org.logetd.dto.VisitPageResponse;
 import org.logetd.dto.VisitProofRequest;
 import org.logetd.dto.VisitRequest;
 import org.logetd.dto.VisitResponse;
@@ -13,6 +14,10 @@ import org.logetd.shared.ApiException;
 import org.logetd.shared.ListingStatus;
 import org.logetd.shared.Role;
 import org.logetd.shared.VisitStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,12 +38,47 @@ public class VisitService {
             ListingStatus.PUBLISHED, ListingStatus.PENDING);
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** Taille maximale d'une page, alignée sur les autres endpoints paginés. */
+    public static final int MAX_PAGE_SIZE = 50;
+
     private final VisitRepository visitRepository;
     private final ListingRepository listingRepository;
 
     public VisitService(VisitRepository visitRepository, ListingRepository listingRepository) {
         this.visitRepository = visitRepository;
         this.listingRepository = listingRepository;
+    }
+
+    /**
+     * Historique paginé des visites. Périmètre : TENANT → ses demandes,
+     * OWNER → celles de ses annonces, ADMIN → toutes (D-012).
+     * Le code de preuve n'est jamais exposé ici : il reste limité à la confirmation (D-004).
+     */
+    @Transactional(readOnly = true)
+    public VisitPageResponse list(User viewer, int page, int size) {
+        if (page < 0) {
+            throw badPage("INVALID_PAGE", "La page doit être positive ou nulle.", "page");
+        }
+        if (size < 1) {
+            throw badPage("INVALID_PAGE_SIZE", "La taille de page doit être au moins 1.", "size");
+        }
+        if (size > MAX_PAGE_SIZE) {
+            throw badPage("PAGE_SIZE_TOO_LARGE", "La taille de page ne peut pas dépasser 50.", "size");
+        }
+        if (viewer == null || viewer.getRole() == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "VISIT_LIST_FORBIDDEN",
+                    "Ce rôle ne peut pas consulter les visites.");
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        Page<Visit> result = switch (viewer.getRole()) {
+            case TENANT -> visitRepository.findByTenantIdOrderByIdAsc(viewer.getId(), pageable);
+            case OWNER -> visitRepository.findByListingOwnerIdOrderByIdAsc(viewer.getId(), pageable);
+            case ADMIN -> visitRepository.findAll(pageable);
+        };
+        return new VisitPageResponse(
+                result.getContent().stream().map(visit -> VisitResponse.from(visit, false)).toList(),
+                page, size, result.getTotalElements(), result.getTotalPages());
     }
 
     public VisitResponse request(User tenant, VisitRequest request) {
@@ -108,6 +148,11 @@ public class VisitService {
         visit.setProofLongitude(request.longitude());
         visit.setProofCode(null);
         return VisitResponse.from(visitRepository.save(visit), false);
+    }
+
+    private ApiException badPage(String code, String message, String field) {
+        return new ApiException(HttpStatus.BAD_REQUEST, code, message,
+                List.of(new ApiErrorResponse.FieldIssue(field, "valeur invalide")));
     }
 
     private void requireOwner(Visit visit, User owner) {

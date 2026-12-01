@@ -248,6 +248,22 @@ class PaymentServiceTest {
     }
 
     @Test
+    void confirmRejectsArchivedAndClosedPayments() {
+        for (PaymentStatus terminal : List.of(PaymentStatus.ARCHIVED, PaymentStatus.CLOSED)) {
+            Payment payment = declaredPayment();
+            payment.setStatus(terminal);
+            when(paymentRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(payment));
+
+            ApiException ex = assertThrows(ApiException.class,
+                    () -> service.confirm(owner, 9L, "confirmation-" + terminal));
+
+            assertEquals("PAYMENT_STATUS_INVALID", ex.getCode());
+            assertEquals(409, ex.getStatus().value());
+            verify(paymentRepository, never()).saveAndFlush(any());
+        }
+    }
+
+    @Test
     void findByBookingRejectsStranger() {
         when(bookingRepository.findById(7L)).thenReturn(Optional.of(booking(BookingStatus.CONFIRMED)));
 

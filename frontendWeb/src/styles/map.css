@@ -1,0 +1,41 @@
+/* Hallmark · carte Leaflet / tuiles OpenStreetMap · cadres et fiches alignés sur le thème actif */
+@import url("./tokens.css");
+
+.listing-map { position: relative; display: grid; width: 100%; height: 100%; min-width: 0; min-height: 320px; overflow: hidden; border: 1px solid var(--color-card-border); border-radius: var(--radius-10); background: var(--color-surface-card); }
+.listing-map__canvas { width: 100%; height: 100%; min-height: inherit; }
+.listing-map__status { position: absolute; z-index: 500; inset-block-start: var(--space-sm); inset-inline-start: var(--space-sm); max-width: calc(100% - var(--space-lg)); margin: 0; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-card-border); border-radius: var(--radius-4); background: var(--color-surface-card); color: var(--color-ink); font-size: var(--text-sm); line-height: 1.4; }
+.listing-map__status[role="alert"] { border-color: var(--color-error); background: var(--color-error-bg); color: var(--color-error); }
+.listing-map__pin { display: grid; place-items: start center; padding-top: var(--space-2xs); border: 2px solid var(--color-header-ink); background: var(--color-cta); clip-path: polygon(50% 100%, 6% 44%, 2% 33%, 2% 23%, 6% 13%, 15% 5%, 27% 1%, 50% 0, 73% 1%, 85% 5%, 94% 13%, 98% 23%, 98% 33%, 94% 44%); transition: transform var(--dur-short) var(--ease-out); }
+.listing-map__pin span { display: grid; width: 22px; height: 22px; place-items: center; }
+.listing-map__pin svg { width: 18px; height: 18px; fill: var(--color-header-ink); }
+.listing-map__pin.is-selected { background: var(--color-ink-dark); border-color: var(--color-badge); }
+.listing-map__pin.is-selected svg { fill: var(--color-badge); }
+.listing-map__pin.is-selected span { animation: listing-map-pin-float 1.8s var(--ease-in-out) infinite; }
+
+.listing-map__listing-card { position: absolute; z-index: 600; inset-block-start: 3.5rem; inset-inline-start: var(--space-md); display: grid; width: min(19rem, calc(100% - 2 * var(--space-md))); gap: var(--space-xs); padding: var(--space-md); padding-inline-end: var(--space-2xl); border: 1px solid var(--color-card-border); border-radius: var(--radius-10); background: var(--color-surface-card); color: var(--color-ink); font-size: var(--text-sm); line-height: 1.4; animation: listing-map-card-in var(--dur-short) var(--ease-out) both; }
+.listing-map__listing-card strong { font-size: var(--text-md); font-weight: 700; color: var(--color-ink); }
+.listing-map__card-photo { width: calc(100% + var(--space-xl)); height: 96px; margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-xl)) 0 calc(-1 * var(--space-md)); border-radius: var(--radius-10) var(--radius-10) 0 0; object-fit: cover; }
+.listing-map__listing-card .photo-state { min-height: 64px; padding: var(--space-xs); border-radius: var(--radius-10) var(--radius-10) 0 0; background: var(--color-surface-muted); color: var(--color-text-secondary); font-size: var(--text-xs); }
+.listing-map__listing-card span { color: color-mix(in oklab, var(--color-ink) 78%, transparent); }
+.listing-map__listing-card b { color: var(--color-badge); font-weight: 700; font-variant-numeric: tabular-nums; }
+.listing-map__listing-card a { width: fit-content; color: var(--color-link); font-weight: 600; text-underline-offset: 3px; }
+.listing-map__listing-card a:hover { color: var(--color-link-active); }
+.listing-map__card-close { position: absolute; inset-block-start: var(--space-xs); inset-inline-end: var(--space-xs); display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--color-divider); border-radius: var(--radius-pill); background: var(--color-surface-tinted); color: var(--color-ink); font: inherit; font-size: var(--text-lg); cursor: pointer; }
+
+.listing-map .leaflet-container { background: var(--color-surface-muted); font-family: var(--font-body); }
+.listing-map .leaflet-control-attribution { background: color-mix(in oklab, var(--color-surface-card) 92%, transparent); color: var(--color-ink-dark); font-size: var(--text-xs); }
+.listing-map .leaflet-control-attribution a { color: var(--color-link); }
+.listing-map .leaflet-bar a { border-bottom-color: var(--color-divider); background: var(--color-surface-card); color: var(--color-ink-dark); }
+.listing-map .leaflet-bar a:hover { background: var(--color-surface-tinted); color: var(--color-cta); }
+.listing-map .leaflet-popup-content-wrapper, .listing-map .leaflet-popup-tip { border-radius: var(--radius-6); background: var(--color-surface-card); color: var(--color-ink-dark); }
+.listing-map .leaflet-popup-content { margin: var(--space-sm) var(--space-md); }
+.listing-map :where(a, button):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+html[dir="rtl"] .listing-map__listing-card { inset-inline-start: auto; inset-inline-end: var(--space-md); }
+html[dir="rtl"] .listing-map__status { inset-inline-start: auto; inset-inline-end: var(--space-sm); }
+
+@keyframes listing-map-pin-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes listing-map-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .listing-map__pin, .listing-map__pin.is-selected span, .listing-map__listing-card { animation: none; transition: none; }
+}

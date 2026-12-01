@@ -2,6 +2,8 @@ package org.logetd.domain.booking;
 
 import jakarta.persistence.LockModeType;
 import org.logetd.shared.BookingStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -16,6 +18,13 @@ import java.util.Set;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByPlaceId(Long placeId);
+
+    /** Historique d'un locataire, trié du plus ancien au plus récent. */
+    Page<Booking> findByTenantIdOrderByIdAsc(Long tenantId, Pageable pageable);
+
+    /** Historique des réservations portant sur les annonces d'un propriétaire. */
+    @Query("select b from Booking b where b.place.listing.owner.id = :ownerId")
+    Page<Booking> findByListingOwnerIdOrderByIdAsc(@Param("ownerId") Long ownerId, Pageable pageable);
 
     /** Verrou pessimiste : sérialise les déclarations de paiement d'une même réservation. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

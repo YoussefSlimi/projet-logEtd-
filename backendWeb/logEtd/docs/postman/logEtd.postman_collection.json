@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "logEtd API — Étapes 1 à 7",
-    "description": "Collection Postman prête à importer pour tester le backend logEtd en local.\n\nBase URL : http://localhost:8082 (voir server.port dans application.properties ; le port réel est affiché dans la console au démarrage).\n\nAu premier démarrage, une seule donnée est créée : le compte ADMIN de bootstrap (admin@logetd.local / Admin123!). Aucune annonce, réservation, visite ou paiement de test n'est inséré automatiquement. La migration V1 ne fait que créer la contrainte SQL anti-chevauchement.\n\nOrdre conseillé : 1) Auth (inscription + login OWNER/TENANT/ADMIN), 2) Annonces (créer, photos, place, validation ADMIN), 3) Réservations, 4) Visites, 5) Paiements, 6) Messagerie, 7) Signalements, 8) Administration.\n\nVariables à renseigner avant de lancer : photo1, photo2, photo3 (images jpg/png/webp), proofFile (jpg/png/pdf). Le reste est rempli automatiquement par les scripts de test.\n\nLe WebSocket brut /ws/messages n'est pas natif dans cette collection : utilisez le repli REST POST /api/v1/messages (voir dossier Messagerie).",
+    "description": "Collection Postman prête à importer pour tester le backend logEtd en local.\n\nBase URL : http://localhost:8082 (voir server.port dans application.properties ; le port réel est affiché dans la console au démarrage).\n\nAu premier démarrage, aucune donnée n'est créée : le bootstrap ADMIN est désactivé par défaut (ADMIN_BOOTSTRAP_ENABLED=false). Pour l'activer, fournir ADMIN_EMAIL, ADMIN_PHONE et ADMIN_PASSWORD dans l'environnement du backend. Aucune annonce, réservation, visite ou paiement de test n'est inséré automatiquement. La migration V1 crée la contrainte SQL anti-chevauchement ; la migration V2 ajoute les colonnes optionnelles `latitude`/`longitude` des annonces (aucune position n'est inventée).\n\nOrdre conseillé : 1) Auth (inscription + login OWNER/TENANT/ADMIN), 2) Annonces (créer, photos, place, validation ADMIN), 3) Réservations, 4) Visites, 5) Paiements, 6) Messagerie, 7) Signalements, 8) Administration.\n\nVariables à renseigner avant de lancer : photo1, photo2, photo3 (images jpg/png/webp), proofFile (jpg/png/pdf). Le reste est rempli automatiquement par les scripts de test. Pour les actions ARR-05, utiliser {{reportId}} (rempli par le signalement) et {{paymentId}} (paiement déclaré depuis plus de 48 h), tous deux visibles dans la file ADMIN.\n\nMessagerie : obtenez d'abord un ticket court avec POST /api/v1/ws/ticket ({{tenantToken}} en Bearer), puis ouvrez ws://localhost:8082/ws/messages?ticket={{wsTicket}}. Aucun JWT ne doit apparaître dans l'URL : ?token= est refusé au handshake (ARR-06 / D-015). Postman ne gère pas nativement le WebSocket : utilisez le repli REST POST /api/v1/messages (voir dossier Messagerie).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -15,10 +15,14 @@
     { "key": "tenantToken", "value": "" },
     { "key": "ownerToken", "value": "" },
     { "key": "adminToken", "value": "" },
+    { "key": "adminEmail", "value": "" },
+    { "key": "adminPassword", "value": "" },
     { "key": "refreshToken", "value": "" },
     { "key": "tenantId", "value": "" },
     { "key": "ownerId", "value": "" },
     { "key": "listingId", "value": "" },
+    { "key": "photoId", "value": "" },
+    { "key": "reportId", "value": "" },
     { "key": "placeId", "value": "" },
     { "key": "bookingId", "value": "" },
     { "key": "visitId", "value": "" },
@@ -33,7 +37,8 @@
     { "key": "photo3", "value": "" },
     { "key": "proofFile", "value": "" },
     { "key": "paymentDeclKey", "value": "" },
-    { "key": "paymentConfKey", "value": "" }
+    { "key": "paymentConfKey", "value": "" },
+    { "key": "wsTicket", "value": "" }
   ],
   "item": [
     {
@@ -177,7 +182,7 @@
           }
         },
         {
-          "name": "Login ADMIN → adminToken (admin@logetd.local / Admin123!)",
+          "name": "Login ADMIN → adminToken (identifiants fournis par l'environnement)",
           "description": "Si la requête suivante renvoie UNAUTHENTICATED : 1) vérifier que cette requête renvoie bien 200 avec un champ accessToken ; 2) ouvrir l'icône « œil » de Postman et vérifier que la variable adminToken est remplie ; 3) si un Environnement est sélectionné en haut à droite, une variable d'environnement adminToken écrase la variable de collection (supprimez-la ou remplissez-la) ; 4) ne PAS utiliser refreshToken ici (réservé au logout).",
           "event": [
             {
@@ -207,7 +212,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identifier\": \"admin@logetd.local\",\n  \"password\": \"Admin123!\"\n}",
+              "raw": "{\n  \"identifier\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] }
@@ -227,6 +232,39 @@
     {
       "name": "2. Annonces (Listings)",
       "item": [
+        {
+          "name": "Lister les photos d'une annonce (ARR-04) → photoId",
+          "description": "Renvoie des URL relatives ; aucun chemin de stockage n'est exposé. Nécessite une annonce visible (PUBLISHED, ou propre annonce / ADMIN).",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 && pm.response.json().length > 0) {",
+                  "  pm.collectionVariables.set('photoId', pm.response.json()[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tenantToken}}", "type": "string" }] },
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}/photos", "host": ["{{baseUrl}}"], "path": ["api", "v1", "listings", "{{listingId}}", "photos"] }
+          }
+        },
+        {
+          "name": "Télécharger une photo (ARR-04, JWT requis)",
+          "description": "Octets de l'image avec Content-Type image et Cache-Control: no-store. Un <img src> nu ne fonctionne pas : le frontend doit utiliser un fetch authentifié.",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tenantToken}}", "type": "string" }] },
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}/photos/{{photoId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "listings", "{{listingId}}", "photos", "{{photoId}}"] }
+          }
+        },
         {
           "name": "Créer une annonce (OWNER) → listingId",
           "event": [
@@ -338,6 +376,27 @@
           }
         },
         {
+          "name": "Carte — points géographiques (bbox, PUBLISHED localisées)",
+          "description": "GET /api/v1/listings/map : coordonnées arrondies à 3 décimales, aucune adresse exacte. Réponse [] tant qu'aucune annonce n'a de coordonnées. Le JWT reste côté backend, jamais envoyé aux tuiles OSM.",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tenantToken}}", "type": "string" }] },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/listings/map?minLat=10.000&maxLat=11.000&minLng=10.000&maxLng=11.000&limit=500",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "listings", "map"],
+              "query": [
+                { "key": "minLat", "value": "10.000" },
+                { "key": "maxLat", "value": "11.000" },
+                { "key": "minLng", "value": "10.000" },
+                { "key": "maxLng", "value": "11.000" },
+                { "key": "limit", "value": "500" }
+              ]
+            }
+          }
+        },
+        {
           "name": "Rechercher avec période (startDate/endDate ensemble)",
           "event": [
             {
@@ -399,6 +458,24 @@
     {
       "name": "3. Réservations (Bookings)",
       "item": [
+        {
+          "name": "Lister les réservations (paginé, selon le rôle)",
+          "description": "ARR-02 : TENANT voit ses réservations, OWNER celles de ses annonces, ADMIN toutes. Réponse { content, page, size, totalElements, totalPages }.",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tenantToken}}", "type": "string" }] },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
         {
           "name": "Demander une réservation (TENANT) → bookingId",
           "event": [
@@ -470,6 +547,24 @@
     {
       "name": "4. Visites",
       "item": [
+        {
+          "name": "Lister les visites (paginé, selon le rôle)",
+          "description": "ARR-03 : TENANT voit ses visites, OWNER celles de ses annonces, ADMIN toutes. Réponse { content, page, size, totalElements, totalPages }. Le proofCode n'est jamais exposé ici.",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tenantToken}}", "type": "string" }] },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/visits?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "visits"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
         {
           "name": "Demander une visite (TENANT) → visitId",
           "event": [
@@ -636,8 +731,31 @@
     },
     {
       "name": "6. Messagerie",
-      "description": "WebSocket brut : ws://localhost:8082/ws/messages?token={{tenantToken}} puis trames JSON :\n{\"type\":\"SUBSCRIBE\",\"bookingId\":7} → {\"type\":\"SUBSCRIBED\",\"bookingId\":7}\n{\"type\":\"MESSAGE\",\"bookingId\":7,\"content\":\"Bonjour\"} → {\"type\":\"MESSAGE\",\"bookingId\":7,\"message\":{...}}\nPostman ne gère pas ce protocole de façon native dans cette collection : utilisez les endpoints REST ci-dessous (même serviceMessagingService). Le JWT peut aussi passer par l'en-tête Authorization: Bearer <access token> au handshake.",
+      "description": "1) POST /api/v1/ws/ticket avec {{tenantToken}} en Bearer → { ticket, expiresAt } (ticket signé, 60 s, à usage unique, sauvegardé dans {{wsTicket}}). 2) WebSocket brut : ws://localhost:8082/ws/messages?ticket={{wsTicket}} puis trames JSON :\n{\"type\":\"SUBSCRIBE\",\"bookingId\":7} → {\"type\":\"SUBSCRIBED\",\"bookingId\":7}\n{\"type\":\"MESSAGE\",\"bookingId\":7,\"content\":\"Bonjour\"} → {\"type\":\"MESSAGE\",\"bookingId\":7,\"message\":{...}}\nAucun JWT dans l'URL : ?token= et Bearer sont refusés au handshake (1008 UNAUTHENTICATED). Postman ne gère pas ce protocole de façon native : utilisez les endpoints REST ci-dessous (même MessagingService).",
       "item": [
+        {
+          "name": "Obtenir un ticket WebSocket (à usage unique)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const d = pm.response.json();",
+                  "  pm.collectionVariables.set('wsTicket', d.ticket);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tenantToken}}", "type": "string" }] },
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/ws/ticket", "host": ["{{baseUrl}}"], "path": ["api", "v1", "ws", "ticket"] }
+          }
+        },
         {
           "name": "Envoyer un message (repli REST) — test du masquage de téléphone",
           "request": {
@@ -676,6 +794,19 @@
       "item": [
         {
           "name": "Signaler une annonce → auto-suspension après 3 signalants distincts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('reportId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tenantToken}}", "type": "string" }] },
@@ -724,6 +855,66 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": { "raw": "{{baseUrl}}/api/v1/admin/listings/:id/refuse", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "listings", ":id", "refuse"], "variable": [{ "key": "id", "value": "{{listingId}}" }] }
+          }
+        },
+        {
+          "name": "Traiter un signalement → RESOLVED (ARR-05)",
+          "description": "Signalement fondé : OPEN → RESOLVED. Renseigner {{reportId}} depuis la file d'attente ou la réponse du signalement. Motif obligatoire, conservé dans l'audit REPORT_RESOLVED.",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Fraude confirmée\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/reports/:id/resolve", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "reports", ":id", "resolve"], "variable": [{ "key": "id", "value": "{{reportId}}" }] }
+          }
+        },
+        {
+          "name": "Classer un signalement infondé → REJECTED (ARR-05)",
+          "description": "Signalement infondé (« DISMISSED ») : OPEN → REJECTED (D-014). Audit REPORT_DISMISSED avec le motif.",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Signalement infondé\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/reports/:id/dismiss", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "reports", ":id", "dismiss"], "variable": [{ "key": "id", "value": "{{reportId}}" }] }
+          }
+        },
+        {
+          "name": "Classer un paiement en retard → ARCHIVED (ARR-05)",
+          "description": "Paiement DECLARED depuis plus de 48 h uniquement (sinon 409 PAYMENT_NOT_LATE_YET) : → ARCHIVED. Statut terminal, plus confirmable. Audit PAYMENT_ARCHIVED.",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Dossier classé sans suite\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/payments/:id/archive", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "payments", ":id", "archive"], "variable": [{ "key": "id", "value": "{{paymentId}}" }] }
+          }
+        },
+        {
+          "name": "Clôturer un paiement en retard → CLOSED (ARR-05)",
+          "description": "Paiement DECLARED depuis plus de 48 h uniquement : → CLOSED. Décision finale, statut terminal. Audit PAYMENT_CLOSED.",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Décision finale\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/payments/:id/close", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "payments", ":id", "close"], "variable": [{ "key": "id", "value": "{{paymentId}}" }] }
           }
         },
         {

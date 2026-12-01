@@ -12,6 +12,7 @@ import org.logetd.domain.listing.ListingRepository;
 import org.logetd.domain.payment.Payment;
 import org.logetd.domain.payment.PaymentRepository;
 import org.logetd.domain.user.User;
+import org.logetd.dto.AdminActionRequest;
 import org.logetd.dto.AdminDecisionRequest;
 import org.logetd.dto.AdminListingResponse;
 import org.logetd.dto.AdminQueueResponse;
@@ -133,6 +134,20 @@ class AdminServiceTest {
     }
 
     @Test
+    void listingsReturnsAllStatusesForBackOffice() {
+        when(listingRepository.findAll(org.mockito.ArgumentMatchers.any(org.springframework.data.domain.Sort.class)))
+                .thenReturn(List.of(listing(ListingStatus.PUBLISHED), listing(ListingStatus.PENDING)));
+
+        List<AdminListingResponse> listings = service.listings();
+
+        assertEquals(2, listings.size());
+        assertEquals(5L, listings.get(0).id());
+        assertEquals(ListingStatus.PUBLISHED, listings.get(0).status());
+        assertEquals(5L, listings.get(1).id());
+        assertEquals(ListingStatus.PENDING, listings.get(1).status());
+    }
+
+    @Test
     void auditReturnsSortedPage() {
         AuditLog entry = new AuditLog();
         entry.setId(3L);
@@ -156,6 +171,122 @@ class AdminServiceTest {
         ApiException ex = assertThrows(ApiException.class, () -> service.audit(0, 51));
 
         assertEquals("INVALID_PAGE", ex.getCode());
+    }
+
+    @Test
+    void resolveReportMarksResolvedAndSaves() {
+        Report report = report();
+        when(reportRepository.findById(20L)).thenReturn(Optional.of(report));
+        when(reportRepository.save(report)).thenReturn(report);
+
+        var response = service.resolveReport(admin, 20L, new AdminActionRequest("Annonce bien frauduleuse"));
+
+        assertEquals(ReportStatus.RESOLVED, response.status());
+        verify(reportRepository).save(report);
+    }
+
+    @Test
+    void dismissReportUsesRejectedStatusAndSaves() {
+        Report report = report();
+        when(reportRepository.findById(20L)).thenReturn(Optional.of(report));
+        when(reportRepository.save(report)).thenReturn(report);
+
+        var response = service.dismissReport(admin, 20L, new AdminActionRequest("Signalement infondé"));
+
+        assertEquals(ReportStatus.REJECTED, response.status());
+        verify(reportRepository).save(report);
+    }
+
+    @Test
+    void reportActionRejectsAlreadyHandledReport() {
+        Report report = report();
+        report.setStatus(ReportStatus.RESOLVED);
+        when(reportRepository.findById(20L)).thenReturn(Optional.of(report));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.dismissReport(admin, 20L, new AdminActionRequest("Infondé")));
+
+        assertEquals("REPORT_STATUS_INVALID", ex.getCode());
+        assertEquals(409, ex.getStatus().value());
+        verify(reportRepository, never()).save(any());
+    }
+
+    @Test
+    void reportActionRequiresReason() {
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.resolveReport(admin, 20L, new AdminActionRequest("  ")));
+
+        assertEquals("REPORT_REASON_REQUIRED", ex.getCode());
+        verify(reportRepository, never()).findById(any());
+    }
+
+    @Test
+    void nonAdminCannotHandleReport() {
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.dismissReport(user(1L, Role.TENANT), 20L, new AdminActionRequest("Infondé")));
+
+        assertEquals("ADMIN_ROLE_REQUIRED", ex.getCode());
+        verify(reportRepository, never()).findById(any());
+    }
+
+    @Test
+    void archivePaymentMarksArchivedAndSaves() {
+        Payment payment = latePayment();
+        when(paymentRepository.findById(30L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(payment)).thenReturn(payment);
+
+        var response = service.archivePayment(admin, 30L, new AdminActionRequest("Dossier conservé sans suite"));
+
+        assertEquals(PaymentStatus.ARCHIVED, response.status());
+        verify(paymentRepository).save(payment);
+    }
+
+    @Test
+    void closePaymentMarksClosedAndSaves() {
+        Payment payment = latePayment();
+        when(paymentRepository.findById(30L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(payment)).thenReturn(payment);
+
+        var response = service.closePayment(admin, 30L, new AdminActionRequest("Décision finale"));
+
+        assertEquals(PaymentStatus.CLOSED, response.status());
+        verify(paymentRepository).save(payment);
+    }
+
+    @Test
+    void paymentActionRejectsNonDeclaredStatus() {
+        Payment payment = latePayment();
+        payment.setStatus(PaymentStatus.CONFIRMED);
+        when(paymentRepository.findById(30L)).thenReturn(Optional.of(payment));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.closePayment(admin, 30L, new AdminActionRequest("Clôture")));
+
+        assertEquals("PAYMENT_STATUS_INVALID", ex.getCode());
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    void paymentActionRejectsPaymentYoungerThan48Hours() {
+        Payment payment = latePayment();
+        payment.setDeclaredAt(Instant.now().minusSeconds(47 * 3600L));
+        when(paymentRepository.findById(30L)).thenReturn(Optional.of(payment));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.archivePayment(admin, 30L, new AdminActionRequest("Trop tôt")));
+
+        assertEquals("PAYMENT_NOT_LATE_YET", ex.getCode());
+        assertEquals(409, ex.getStatus().value());
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    void paymentActionRequiresReason() {
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.closePayment(admin, 30L, new AdminActionRequest(null)));
+
+        assertEquals("PAYMENT_REASON_REQUIRED", ex.getCode());
+        verify(paymentRepository, never()).findById(any());
     }
 
     private Listing listing(ListingStatus status) {

@@ -1,0 +1,41 @@
+/* Hallmark · component: protected-photo gallery for a published listing · genre: modern-minimal · theme: custom · surface: absolute · posture: restrained · controls: blue focus, white on dark imagery · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: S, every thumbnail is a real protected photo returned by the API */
+@import url("./tokens.css");
+
+.photo-gallery { display: grid; gap: var(--space-xs); min-width: 0; }
+.photo-gallery__stage { position: relative; width: 100%; min-width: 0; aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid var(--color-card-border); border-radius: var(--radius-10); background: var(--color-surface-muted); }
+.photo-gallery__image { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.photo-gallery__stage > .photo-state { min-height: 100%; border-radius: 0; }
+.photo-gallery__nav, .photo-gallery__zoom, .photo-gallery__close { display: grid; place-items: center; border: 1px solid color-mix(in oklab, var(--color-header-ink) 45%, transparent); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-ink-dark) 68%, transparent); color: var(--color-header-ink); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.photo-gallery__nav:hover, .photo-gallery__zoom:hover, .photo-gallery__close:hover { border-color: var(--color-header-ink); background: var(--color-ink-dark); }
+.photo-gallery__nav:focus-visible, .photo-gallery__zoom:focus-visible, .photo-gallery__close:focus-visible, .photo-gallery__thumb:focus-visible { outline: 2px solid var(--color-header-ink); outline-offset: 2px; }
+.photo-gallery__thumb:focus-visible { outline-color: var(--color-focus); }
+.photo-gallery__stage .photo-gallery__nav:focus-visible, .photo-gallery__stage .photo-gallery__zoom:focus-visible { outline-color: var(--color-ink-dark); box-shadow: 0 0 0 4px var(--color-header-ink); }
+.photo-gallery__modal .photo-gallery__nav:focus-visible, .photo-gallery__modal .photo-gallery__close:focus-visible { outline-color: var(--color-header-ink); box-shadow: 0 0 0 4px var(--color-ink-dark); }
+.photo-gallery__nav { position: absolute; inset-block-start: 50%; min-width: 40px; height: 40px; padding-inline: var(--space-sm); font-size: var(--text-xs); font-weight: 600; line-height: 1; transform: translateY(-50%); }
+.photo-gallery__nav--previous { inset-inline-start: var(--space-sm); }
+.photo-gallery__nav--next { inset-inline-end: var(--space-sm); }
+.photo-gallery__zoom { position: absolute; inset-block-end: var(--space-sm); inset-inline-end: var(--space-sm); width: 40px; height: 40px; padding: 0; font-size: var(--text-lg); line-height: 1; }
+.photo-gallery__counter { position: absolute; inset-block-end: var(--space-sm); inset-inline-start: var(--space-sm); margin: 0; padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-ink-dark) 68%, transparent); color: var(--color-header-ink); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.photo-gallery__thumbs { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.photo-gallery__thumb { display: block; width: 92px; aspect-ratio: 5 / 3; overflow: hidden; padding: 0; border: 2px solid var(--color-divider); border-radius: var(--radius-6); background: var(--color-surface-muted); cursor: pointer; }
+.photo-gallery__thumb.is-active { border-color: var(--color-cta); }
+.photo-gallery__thumb > img { width: 100%; height: 100%; object-fit: cover; }
+.photo-gallery__thumb .photo-state { min-height: 55px; border-radius: 0; padding: var(--space-2xs); font-size: var(--text-xs); }
+.photo-gallery__caption { color: var(--color-text-secondary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+
+.photo-gallery__modal { position: fixed; z-index: 500; inset: 0; display: grid; place-items: center; padding: var(--space-lg); overflow: auto; background: color-mix(in oklab, var(--color-ink-dark) 88%, transparent); }
+.photo-gallery__modal-inner { position: relative; display: grid; place-items: center; width: min(100%, 1100px); max-height: 100%; min-width: 0; }
+.photo-gallery__modal-image { width: 100%; max-height: calc(100dvh - var(--space-3xl)); object-fit: contain; border-radius: var(--radius-10); background: var(--color-ink-dark); }
+.photo-gallery__modal .photo-state { min-height: 240px; border-radius: var(--radius-10); }
+.photo-gallery__modal .photo-gallery__nav { inset-block-start: 50%; }
+.photo-gallery__modal .photo-gallery__counter { position: static; margin-block-start: var(--space-xs); justify-self: center; }
+
+@media (max-width: 600px) {
+  .photo-gallery__modal { padding: var(--space-sm); }
+  .photo-gallery__nav { width: 36px; height: 36px; }
+  .photo-gallery__thumb { width: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-gallery__nav, .photo-gallery__zoom, .photo-gallery__close { transition: none; }
+}

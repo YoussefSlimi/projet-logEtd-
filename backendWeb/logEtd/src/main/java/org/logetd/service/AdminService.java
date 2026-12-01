@@ -9,6 +9,7 @@ import org.logetd.domain.listing.ListingRepository;
 import org.logetd.domain.payment.Payment;
 import org.logetd.domain.payment.PaymentRepository;
 import org.logetd.domain.user.User;
+import org.logetd.dto.AdminActionRequest;
 import org.logetd.dto.AdminDecisionRequest;
 import org.logetd.dto.AdminListingResponse;
 import org.logetd.dto.AdminQueueResponse;
@@ -57,6 +58,13 @@ public class AdminService {
         this.auditLogRepository = auditLogRepository;
     }
 
+    /** Vue back-office complète : toutes les annonces, quel que soit leur statut, les plus récentes d'abord. */
+    @Transactional(readOnly = true)
+    public List<AdminListingResponse> listings() {
+        return listingRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).stream()
+                .map(AdminListingResponse::from).toList();
+    }
+
     @Transactional(readOnly = true)
     public AdminQueueResponse queue() {
         List<AdminListingResponse> pendingListings = listingRepository
@@ -95,6 +103,50 @@ public class AdminService {
         return AdminListingResponse.from(listingRepository.save(listing));
     }
 
+    /** Traite un signalement comme fondé (ARR-05). */
+    @Audited(action = AuditAction.REPORT_RESOLVED, targetType = "Report",
+            targetId = "#args[1]", details = "#args[2].reason()")
+    public ReportResponse resolveReport(User admin, Long reportId, AdminActionRequest action) {
+        requireAdmin(admin);
+        requireReason(action, "REPORT_REASON_REQUIRED", "Le motif du traitement est obligatoire.");
+        Report report = reportForDecision(reportId);
+        report.setStatus(ReportStatus.RESOLVED);
+        return ReportResponse.from(reportRepository.save(report));
+    }
+
+    /** Classe un signalement infondé : REJECTED est le statut métier « DISMISSED » (D-014). */
+    @Audited(action = AuditAction.REPORT_DISMISSED, targetType = "Report",
+            targetId = "#args[1]", details = "#args[2].reason()")
+    public ReportResponse dismissReport(User admin, Long reportId, AdminActionRequest action) {
+        requireAdmin(admin);
+        requireReason(action, "REPORT_REASON_REQUIRED", "Le motif du classement est obligatoire.");
+        Report report = reportForDecision(reportId);
+        report.setStatus(ReportStatus.REJECTED);
+        return ReportResponse.from(reportRepository.save(report));
+    }
+
+    /** Classe un paiement déclaré depuis plus de 48 h : dossier conservé, plus traitable. */
+    @Audited(action = AuditAction.PAYMENT_ARCHIVED, targetType = "Payment",
+            targetId = "#args[1]", details = "#args[2].reason()")
+    public LatePaymentResponse archivePayment(User admin, Long paymentId, AdminActionRequest action) {
+        requireAdmin(admin);
+        requireReason(action, "PAYMENT_REASON_REQUIRED", "Le motif du classement est obligatoire.");
+        Payment payment = latePaymentForDecision(paymentId);
+        payment.setStatus(PaymentStatus.ARCHIVED);
+        return LatePaymentResponse.from(paymentRepository.save(payment));
+    }
+
+    /** Clôture un paiement déclaré depuis plus de 48 h : décision finale. */
+    @Audited(action = AuditAction.PAYMENT_CLOSED, targetType = "Payment",
+            targetId = "#args[1]", details = "#args[2].reason()")
+    public LatePaymentResponse closePayment(User admin, Long paymentId, AdminActionRequest action) {
+        requireAdmin(admin);
+        requireReason(action, "PAYMENT_REASON_REQUIRED", "Le motif de la clôture est obligatoire.");
+        Payment payment = latePaymentForDecision(paymentId);
+        payment.setStatus(PaymentStatus.CLOSED);
+        return LatePaymentResponse.from(paymentRepository.save(payment));
+    }
+
     @Transactional(readOnly = true)
     public AuditLogPageResponse audit(int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
@@ -107,6 +159,41 @@ public class AdminService {
         List<AuditLogResponse> content = logs.getContent().stream().map(AuditLogResponse::from).toList();
         return new AuditLogPageResponse(content, page, size,
                 logs.getTotalElements(), logs.getTotalPages());
+    }
+
+    private Report reportForDecision(Long reportId) {
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND",
+                        "Signalement introuvable."));
+        if (report.getStatus() != ReportStatus.OPEN) {
+            throw new ApiException(HttpStatus.CONFLICT, "REPORT_STATUS_INVALID",
+                    "Seuls les signalements ouverts peuvent être traités.");
+        }
+        return report;
+    }
+
+    private Payment latePaymentForDecision(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PAYMENT_NOT_FOUND",
+                        "Paiement introuvable."));
+        if (payment.getStatus() != PaymentStatus.DECLARED) {
+            throw new ApiException(HttpStatus.CONFLICT, "PAYMENT_STATUS_INVALID",
+                    "Seuls les paiements déclarés peuvent être classés ou clôturés.");
+        }
+        Instant cutoff = Instant.now().minusSeconds(LATE_PAYMENT_AFTER_HOURS * 3600L);
+        if (payment.getDeclaredAt() == null || !payment.getDeclaredAt().isBefore(cutoff)) {
+            throw new ApiException(HttpStatus.CONFLICT, "PAYMENT_NOT_LATE_YET",
+                    "Le paiement doit être déclaré depuis plus de 48 heures.",
+                    List.of(new ApiErrorResponse.FieldIssue("declaredAt", "moins de 48 heures")));
+        }
+        return payment;
+    }
+
+    private void requireReason(AdminActionRequest action, String code, String message) {
+        if (action == null || action.reason() == null || action.reason().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, code, message,
+                    List.of(new ApiErrorResponse.FieldIssue("reason", "obligatoire")));
+        }
     }
 
     private Listing listingForDecision(Long listingId) {

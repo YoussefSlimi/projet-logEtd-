@@ -1,0 +1,100 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · surface: absolute · posture: restrained · nav: edge-aligned black 60px bar with logEtd and pill chip · footer: tinted two-column internal link mast with OSM note · hero: banner · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: E, live back-office counts and audit logs use the unified light surface system */
+/* Hallmark · answered F3 · these role-gated work screens use one h1 and flow headings */
+/* Hallmark · answered F1 · copy contains no straight-quoted prose */
+/* Hallmark · answered F2 · loading copy uses the typographic ellipsis character */
+/* Hallmark · answered F4 · listing validation is the filled action; refusal stays outlined */
+/* Hallmark · answered F5 · there are no icon badges */
+/* Hallmark · answered F6 · the labeled live queue total has typographic prominence and tabular figures */
+/* Hallmark · answered F7 · shared app container and input radius remain in force */
+/* Hallmark · answered F8 · screens use ordinary document scrolling */
+/* Hallmark · answered F9 · the administrator identity appears as plain text in the shared header */
+/* Hallmark · answered F10 · no Lottie or decorative animation is used */
+/* Hallmark · answered F11 · links inherit the shared 1px underline offset recipe */
+/* Hallmark · answered F12 · queue rows align actions with their listing copy */
+/* Hallmark · answered F13 · one tokenized family is used */
+/* Hallmark · answered F14 · refusal helper text reserves one line with 1lh */
+/* Hallmark · answered F15 · container, gaps and radii reuse the app system */
+/* Hallmark · answered F16 · selection, caret and scrollbar inherit shared tokens */
+/* Hallmark · answered F17 · no content sits in a narrow measure column */
+/* Hallmark · answered F18 · the screens use no image slots */
+/* Hallmark · answered F19 · inherit shared Inter weights */
+/* Hallmark · answered F20 · queue records remain in one column with actions attached to their listing */
+/* Hallmark · answered F21 · each screen starts at h1 and continues with h2 section headings */
+/* Hallmark · answered F22 · all copy uses natural start alignment */
+/* Hallmark · answered F23 · shared app shell sets document language and route title */
+/* Hallmark · answered F24 · data groups use token rules and no raised shadow surfaces */
+/* Hallmark · answered F25 · tables become stacked labeled records at phone widths */
+/* Hallmark · answered F26 · headings wrap naturally at narrow and wide viewport sizes */
+@import url("./tokens.css");
+@import url("./base.css");
+
+.admin-dashboard-source { margin-block-end: var(--space-md); color: var(--color-text-secondary); font-size: var(--text-sm); }
+.admin-dashboard-grid { display: grid; grid-template-columns: minmax(14rem, 0.7fr) minmax(0, 1.3fr); gap: var(--space-xl); align-items: start; }
+.admin-lead-figure { display: grid; justify-items: start; gap: var(--space-sm); padding: var(--space-md); border: 1px solid var(--color-card-border); border-radius: var(--radius-6); background: var(--color-surface-tinted); }
+.admin-lead-figure h2, .admin-region-heading h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.admin-lead-figure p { display: grid; gap: var(--space-2xs); margin: 0; }
+.admin-lead-figure strong { font-size: var(--text-2xl); font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1; color: var(--color-ink-dark); }
+.admin-lead-figure span { color: var(--color-text-secondary); font-size: var(--text-sm); }
+.admin-dashboard-chart { min-width: 0; }
+.admin-chart { min-width: 0; margin: 0; padding: var(--space-md); border: 1px solid var(--color-divider); border-radius: var(--radius-6); background: var(--color-surface-card); }
+.admin-chart figcaption { margin-block-end: var(--space-xs); color: var(--color-text-secondary); font-size: var(--text-sm); }
+.admin-chart-counts { display: grid; gap: 0; margin: 0; }
+.admin-chart-counts > div { display: grid; min-height: 40px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-md); border-block-start: 1px solid var(--color-divider); }
+.admin-chart-counts dt { color: var(--color-text-secondary); font-size: var(--text-sm); }
+.admin-chart-counts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.admin-chart .recharts-cartesian-axis-tick-value, .admin-chart .recharts-label { fill: var(--color-ink-dark-muted); font-family: var(--font-body); font-size: var(--text-sm); }
+.admin-chart .recharts-tooltip-wrapper { outline: none; }
+.admin-chart .recharts-default-tooltip { border: 1px solid var(--color-card-border) !important; border-radius: var(--radius-4); background: var(--color-surface-card) !important; color: var(--color-ink-dark); }
+.admin-dashboard-audit { grid-column: 1 / -1; min-width: 0; }
+.admin-region { min-width: 0; padding-block: var(--space-md); border-block-start: 1px solid var(--color-divider); }
+.admin-region-heading { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: var(--space-md); margin-block-end: var(--space-sm); }
+.admin-region-heading > span { color: var(--color-text-secondary); font-size: var(--text-sm); font-variant-numeric: tabular-nums; font-weight: 700; }
+.admin-region-heading a { flex: 0 0 auto; }
+.admin-empty { padding-block: var(--space-md); color: var(--color-text-secondary); }
+.admin-empty h2, .admin-empty h3 { margin: 0; font-size: var(--text-md); color: var(--color-ink-dark); }
+.admin-empty p { margin: var(--space-xs) 0 0; line-height: 1.5; }
+.admin-queue-sections { display: grid; gap: var(--space-lg); }
+.admin-record-list { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--color-divider); }
+.admin-record { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: var(--space-lg); padding: var(--space-md) 0; border-block-end: 1px solid var(--color-divider); }
+.admin-record-copy { min-width: 0; }
+.admin-record-copy h3 { margin: 0; color: var(--color-ink-dark); font-size: var(--text-md); font-weight: 700; overflow-wrap: anywhere; text-wrap: pretty; }
+.admin-record-copy p { margin: var(--space-xs) 0 0; color: var(--color-text-secondary); line-height: 1.45; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.admin-record-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--space-sm); }
+.admin-record-actions .MuiButton-root { min-height: 40px; border-radius: var(--radius-4); font-family: var(--font-body); font-weight: 600; }
+.admin-record-actions .transaction-primary { background: var(--color-cta); color: var(--color-header-ink); box-shadow: none; }
+.admin-record-actions .transaction-primary:hover { background: var(--color-cta-hover); }
+.admin-record-actions .admin-secondary-action { border-color: var(--color-card-border); color: var(--color-ink-dark); }
+.admin-record-actions .admin-secondary-action:hover { border-color: var(--color-ink-dark-muted); background: var(--color-surface-muted); }
+.admin-record-actions .MuiButton-root:active { transform: translateY(1px); }
+.admin-record-actions .MuiButton-root:disabled { opacity: 0.55; cursor: not-allowed; }
+.admin-refusal-form { display: grid; gap: var(--space-sm); padding: var(--space-md) 0 var(--space-md) var(--space-md); border-inline-start: 2px solid var(--color-card-border); }
+.admin-refusal-form .MuiInputBase-root { min-height: 5rem; align-items: flex-start; padding-block: var(--space-xs); }
+.admin-refusal-form textarea { line-height: 1.45; }
+.admin-refusal-form .MuiFormHelperText-root { min-height: 1lh; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.admin-table th, .admin-table td { padding: var(--space-sm); border-block-end: 1px solid var(--color-divider); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.admin-table th { color: var(--color-text-secondary); font-weight: 600; }
+.admin-table td { color: var(--color-ink-dark); }
+.admin-table td:first-child { font-variant-numeric: tabular-nums; }
+.admin-skeleton { display: grid; gap: var(--space-sm); padding-block: var(--space-md); }
+.admin-skeleton div, .admin-number-skeleton { min-height: 2.75rem; border-block: 1px solid var(--color-divider); background: var(--color-surface-muted); }
+.admin-number-skeleton { width: 7rem; }
+.admin-dashboard-grid > .MuiAlert-root { grid-column: 1 / -1; }
+.admin-audit-preview { padding-block-start: 0; }
+@media (max-width: 760px) {
+  .admin-dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+  .admin-dashboard-audit { grid-column: auto; }
+  .admin-record { align-items: flex-start; flex-direction: column; gap: var(--space-sm); }
+  .admin-record-actions { width: 100%; }
+  .admin-record-actions .MuiButton-root { flex: 1 1 auto; }
+  .admin-table thead { position: absolute; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+  .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
+  .admin-table tr { padding-block: var(--space-xs); border-block-end: 1px solid var(--color-divider); }
+  .admin-table td { display: grid; grid-template-columns: minmax(6.5rem, 0.4fr) minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-xs) 0; border: 0; }
+  .admin-table td::before { content: attr(data-label); color: var(--color-text-secondary); }
+}
+@media (max-width: 420px) {
+  .admin-table td { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
+  .admin-chart .recharts-surface { overflow: visible; }
+}

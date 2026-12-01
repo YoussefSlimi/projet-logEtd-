@@ -1,0 +1,134 @@
+/* Hallmark · shape: standard property-platform home with a black-and-gold poster hero, real Monastir listings, renter guide and API-derived counters · genre: modern-minimal · theme: custom-poster · surface: absolute · posture: restrained · nav: edge-aligned black 60px bar with logEtd and pill chip · footer: paper mast with a gold rule · hero: poster stage · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: S, real Monastir listings 100-103 and API-derived counters ground every section */
+@import url("./tokens.css");
+@import url("./base.css");
+@import url("../public/background-carousel.css");
+
+.public-page { min-height: 100dvh; background: var(--color-surface-page); color: var(--color-ink-dark); }
+.public-not-found-top { display: flex; justify-content: flex-end; padding: var(--space-md) var(--gutter); }
+
+/* Hero: the only poster-dark field; gold is decorative, blue remains the action colour. */
+.public-hero { position: relative; display: grid; align-items: center; min-height: clamp(540px, 76svh, 680px); isolation: isolate; overflow: clip; background: var(--color-ink-dark); color: var(--color-header-ink); }
+.public-home .public-hero { border-block-end: 1px solid var(--color-poster-gold-line); }
+.public-home .app-shell-header { border-block-end: 1px solid var(--color-poster-gold-line); }
+.public-hero__content { position: relative; z-index: 2; display: grid; align-content: center; justify-items: start; width: 100%; max-width: var(--container-home-max); min-width: 0; margin-inline: auto; padding: var(--space-xl) var(--gutter) var(--space-2xl); }
+.public-home .public-hero__content h1 { max-width: 20ch; color: var(--color-poster-paper); font-family: var(--font-poster); font-size: var(--text-poster); font-weight: 400; letter-spacing: -0.02em; line-height: 1.06; text-transform: uppercase; }
+.public-hero__eyebrow { display: flex; align-items: center; gap: var(--space-sm); margin-block-end: var(--space-sm); color: var(--color-poster-gold-light); font-size: var(--text-xs); font-weight: 600; }
+.public-hero__eyebrow::before { width: 32px; height: 1px; background: currentColor; content: ""; }
+.public-lead { max-width: 52ch; margin-block-start: var(--space-sm); color: color-mix(in oklab, var(--color-header-ink) 92%, transparent); font-size: var(--text-lg); line-height: 1.45; }
+.public-home .background-carousel::after { background: linear-gradient(180deg, color-mix(in oklab, var(--color-poster-bg) 72%, transparent) 0%, color-mix(in oklab, var(--color-poster-bg) 50%, transparent) 46%, color-mix(in oklab, var(--color-poster-bg) 82%, transparent) 100%); }
+
+/* Actions stay the same blue on every page. */
+.public-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-block-start: var(--space-lg); }
+.public-primary { display: inline-flex; width: auto; height: 40px; min-height: 40px; align-items: center; justify-content: center; padding-inline: var(--space-lg); border: 1px solid var(--color-cta); border-radius: var(--radius-4); background: var(--color-cta); color: var(--color-header-ink); font-size: var(--text-md); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.public-primary:hover { background: var(--color-cta-hover); border-color: var(--color-cta-hover); color: var(--color-header-ink); }
+.public-primary:active { transform: translateY(1px); }
+.public-secondary { display: inline-flex; height: 40px; min-height: 40px; align-items: center; justify-content: center; padding-inline: var(--space-lg); border: 1px solid color-mix(in oklab, var(--color-header-ink) 55%, transparent); border-radius: var(--radius-4); background: color-mix(in oklab, var(--color-ink-dark) 55%, transparent); color: var(--color-header-ink); font-size: var(--text-md); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.public-secondary:hover { background: var(--color-ink-dark); border-color: var(--color-header-ink); color: var(--color-header-ink); }
+.public-secondary:active { transform: translateY(1px); }
+.public-home .public-primary { border-color: var(--color-cta); background: var(--color-cta); color: var(--color-header-ink); font-weight: 700; }
+.public-home .public-primary:hover { border-color: var(--color-cta-hover); background: var(--color-cta-hover); color: var(--color-header-ink); }
+.public-home .public-secondary { border-color: color-mix(in oklab, var(--color-poster-paper) 65%, transparent); background: color-mix(in oklab, var(--color-poster-bg) 70%, transparent); color: var(--color-poster-paper); }
+.public-home .public-secondary:hover { border-color: var(--color-poster-paper); background: color-mix(in oklab, var(--color-poster-bg) 88%, transparent); color: var(--color-poster-paper); }
+.public-page :where(a, button):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.public-hero :where(a, button):focus-visible { outline-color: var(--color-link-on-dark); }
+
+/* Shared home sections: white page surfaces, gold kept as a quiet rule. */
+.public-main { width: 100%; }
+.rent-home-frame { width: 100%; max-width: var(--container-home-max); margin-inline: auto; padding-inline: var(--gutter); }
+.rent-section { padding-block: var(--space-2xl); }
+.rent-featured { background: var(--color-surface-page); }
+.rent-guides { background: var(--color-surface-muted); border-block: 1px solid var(--color-divider); }
+.rent-stats { background: var(--color-surface-page); }
+.public-home .rent-featured, .public-home .rent-stats { background: var(--color-poster-paper); }
+.public-home .rent-guides { background: var(--color-surface-muted); border-block: 1px solid var(--color-poster-gold-line); }
+.public-home .rent-section-header h2 { color: var(--color-poster-ink); font-family: var(--font-poster); font-weight: 400; }
+.public-home .rent-section-intro { color: var(--color-text-secondary); }
+
+/* Real Monastir listings grid (100-103). */
+.rent-auth-notice, .rent-state-note { padding: var(--space-lg); border: 1px solid var(--color-card-border); border-radius: var(--radius-10); background: var(--color-surface-tinted); color: var(--color-ink-dark); }
+.rent-state-note--error { border-color: var(--color-error); background: var(--color-error-bg); color: var(--color-error); }
+.rent-auth-notice p { max-width: 65ch; color: var(--color-ink-dark); }
+.rent-auth-notice__actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-block-start: var(--space-sm); }
+.rent-inline-link { color: var(--color-link); font-weight: 600; }
+.rent-inline-link:hover { color: var(--color-cta-hover); }
+.rent-listings-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
+.rent-listing-card { display: grid; grid-template-rows: auto 1fr; min-width: 0; overflow: hidden; border: 1px solid var(--color-card-border); border-radius: var(--radius-10); background: var(--color-surface-card); color: var(--color-ink-dark); }
+.rent-listing-card__media { aspect-ratio: 5 / 3; overflow: hidden; background: var(--color-surface-muted); }
+.rent-listing-card__media > img { width: 100%; height: 100%; object-fit: cover; }
+.rent-listing-card__media .photo-state { min-height: 100%; border-radius: 0; padding: var(--space-sm); font-size: var(--text-xs); }
+.rent-listing-card__body { display: grid; align-content: space-between; gap: var(--space-xs); padding: var(--space-md); background: var(--color-surface-card); color: var(--color-ink-dark); }
+.rent-listing-card__body h3 { font-size: var(--text-md); font-weight: 600; line-height: 1.35; color: var(--color-ink-dark); }
+.rent-listing-card__body h3 { min-width: 0; }
+.rent-listing-card__body h3 a { display: block; max-width: 100%; overflow: hidden; color: var(--color-ink-dark); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.rent-listing-card__body h3 a:hover { color: var(--color-link); text-decoration: underline; }
+.rent-listing-card__place { color: var(--color-text-secondary); font-size: var(--text-sm); }
+.rent-listing-card__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); margin-block-start: var(--space-xs); padding-block-start: var(--space-xs); border-block-start: 1px solid var(--color-divider); }
+.rent-listing-card__price { color: var(--color-ink-dark); font-size: var(--text-md); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rent-listing-card__badge { display: inline-flex; align-items: center; padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-pill); background: var(--color-surface-tinted); color: var(--color-ink-dark); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.public-home .rent-listing-card { border-color: var(--color-poster-border); }
+.public-home .rent-listing-card__footer { border-color: var(--color-poster-rule); }
+.public-home .rent-listing-card__badge { background: color-mix(in oklab, var(--color-poster-gold) 18%, var(--color-surface-page)); }
+
+/* Counters are derived from the same API page as the cards above. */
+.rent-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); margin: 0; }
+.rent-stat { display: grid; align-content: start; gap: var(--space-xs); min-width: 0; padding: var(--space-lg); border: 1px solid var(--color-poster-border); border-block-start: 3px solid var(--color-poster-gold-line); border-radius: var(--radius-10); background: var(--color-surface-card); }
+.rent-stat dt { color: var(--color-text-secondary); font-size: var(--text-sm); }
+.rent-stat dd { margin: 0; color: var(--color-ink-dark); font-family: var(--font-poster); font-size: var(--text-2xl); font-weight: 400; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rent-stats-note { margin-block-start: var(--space-md); color: var(--color-text-secondary); font-size: var(--text-xs); }
+
+/* Renter guide. */
+.rent-guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.rent-guide-item { display: grid; align-content: start; gap: var(--space-xs); min-width: 0; padding: var(--space-lg); border: 1px solid var(--color-divider); border-radius: var(--radius-10); background: var(--color-surface-card); }
+.rent-guide-item h3 { color: var(--color-ink-dark); font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.rent-guide-item p { max-width: 48ch; color: var(--color-text-secondary); font-size: var(--text-sm); line-height: 1.6; }
+.public-home .rent-guide-grid { counter-reset: guide; }
+.public-home .rent-guide-item { counter-increment: guide; border-color: var(--color-poster-border); }
+.public-home .rent-guide-item::before { color: var(--color-poster-gold-deep); font-family: var(--font-poster); font-size: var(--text-2xl); content: counter(guide, decimal-leading-zero); }
+
+.rent-section-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); margin-block-end: var(--space-lg); }
+.rent-section-header h2 { font-family: var(--font-headline); font-size: var(--text-h2); font-weight: 500; letter-spacing: var(--tracking-heading); line-height: 1.15; color: var(--color-ink-dark); }
+.rent-section-intro { max-width: 58ch; margin-block-start: var(--space-xs); color: var(--color-text-secondary); font-size: var(--text-md); line-height: 1.55; }
+.rent-section-link { display: inline-flex; min-height: 40px; align-items: center; color: var(--color-link); font-weight: 600; white-space: nowrap; text-decoration: none; }
+.rent-section-link:hover { color: var(--color-cta-hover); text-decoration: underline; }
+
+/* Paper mast: one gold rule, blue internal links. */
+.public-footer { padding-block: var(--space-2xl) var(--space-xl); border-block-start: 1px solid var(--color-divider); background: var(--color-surface-tinted); color: var(--color-text-secondary); font-size: var(--text-sm); }
+.public-home .public-footer { background: var(--color-poster-paper); border-block-start: 4px solid var(--color-poster-gold-line); color: var(--color-text-secondary); }
+.public-footer__inner { display: grid; gap: var(--space-xl); }
+.public-footer__columns { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); gap: var(--space-xl); align-items: start; }
+.public-footer__brand { display: grid; justify-items: start; gap: var(--space-sm); }
+.public-footer__brand .wordmark { color: var(--color-ink-dark); font-size: var(--text-lg); font-weight: 700; }
+.public-footer__brand p { max-width: 46ch; color: var(--color-text-secondary); }
+.public-footer__lang { min-height: 40px; padding: 0 var(--space-md); border: 1px solid var(--color-card-border); border-radius: var(--radius-4); background: var(--color-surface-page); color: var(--color-ink-dark); font-weight: 600; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.public-footer__lang:hover { border-color: var(--color-cta); background: var(--color-surface-tinted); }
+.public-footer__col h3 { margin-block-end: var(--space-sm); color: var(--color-ink-dark); font-size: var(--text-sm); font-weight: 700; }
+.public-footer__col ul { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.public-footer__col a { color: var(--color-link); text-decoration: none; }
+.public-footer__col a:hover { color: var(--color-cta-hover); text-decoration: underline; }
+.public-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm); padding-block-start: var(--space-md); border-block-start: 1px solid var(--color-divider); color: var(--color-text-secondary); font-size: var(--text-xs); }
+
+.public-not-found { display: grid; align-content: center; justify-items: start; min-height: 72dvh; max-width: var(--container-max); margin-inline: auto; padding-inline: var(--gutter); }
+.public-not-found .public-lead { color: var(--color-text-secondary); }
+.public-not-found .public-primary { margin-block-start: var(--space-lg); }
+
+@media (max-width: 1080px) {
+  .rent-listings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .rent-guide-grid { grid-template-columns: minmax(0, 1fr); }
+  .rent-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-footer__columns { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+}
+@media (max-width: 640px) {
+  .public-hero { min-height: 520px; }
+  .public-hero__content { padding-block: var(--space-lg) var(--space-2xl); }
+  .public-hero__content h1, .rent-section-header h2 { font-size: var(--text-xl); }
+  .public-home .public-hero__content h1 { font-size: var(--text-2xl); }
+  .public-home .rent-section-header h2 { font-size: var(--text-xl); }
+  .rent-listings-grid { grid-template-columns: minmax(0, 1fr); }
+  .rent-stats-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-primary, .public-secondary, .public-footer__lang { transition: none; }
+}

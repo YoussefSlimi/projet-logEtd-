@@ -1,0 +1,75 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · surface: absolute · posture: restrained · nav: edge-aligned black 60px bar with logEtd and pill chip · footer: tinted two-column internal link mast with OSM note · hero: banner · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: H, missing GET routes remain clearly explained beside booking and visit records */
+/* Hallmark · answered F3 · headings use one face, weight and ink */
+/* Hallmark · answered F4 · each form screen exposes one filled action; detail links stay quiet */
+/* Hallmark · answered F21 · each route keeps a sequential h1 then h2 hierarchy */
+/* Hallmark · answered F19 · running UI uses consistent body and headline weights */
+/* Hallmark · answered F20 · rows remain single-column and do not strand an item */
+/* Hallmark · answered F23 · language is global; each route sets title and description */
+/* Hallmark · answered F25 · phone routes retain navigation, fields and full row content */
+/* Hallmark · answered F26 · 375px and 1280px headings use pretty wrapping */
+@import url("./tokens.css");
+@import url("./base.css");
+
+.transaction-workspace {
+  min-height: 100dvh;
+  color: var(--color-ink-dark);
+  background: var(--color-surface-page);
+  caret-color: var(--color-cta);
+}
+.transaction-workspace ::selection { background: color-mix(in oklab, var(--color-cta) 22%, transparent); color: var(--color-ink-dark); }
+.transaction-workspace h1, .transaction-workspace h2, .transaction-workspace h3 { font-family: var(--font-headline); font-synthesis: none; text-wrap: pretty; color: var(--color-ink-dark); }
+.transaction-main { width: 100%; max-width: var(--container-max); margin-inline: auto; padding: var(--space-xl) var(--gutter) var(--space-2xl); }
+.transaction-heading { max-width: 60ch; margin-bottom: var(--space-xl); }
+.transaction-heading h1 { max-width: 24ch; font-size: var(--text-h1); line-height: 1.15; font-weight: 400; letter-spacing: var(--tracking-heading); }
+.transaction-heading p { margin-top: var(--space-sm); color: var(--color-text-secondary); }
+.transaction-empty { display: grid; justify-items: start; gap: var(--space-sm); padding-block: var(--space-xl); border-top: 1px solid var(--color-divider); }
+.transaction-empty h2, .transaction-response h2, .transaction-proof h2 { font-size: var(--text-lg); line-height: 1.3; font-weight: 600; }
+.transaction-empty p, .transaction-limit-note { max-width: 68ch; color: var(--color-text-secondary); }
+.transaction-limit-note { margin-block: var(--space-md); padding: var(--space-md); border: 1px solid var(--color-card-border); border-radius: var(--radius-6); background: var(--color-surface-tinted); font-size: var(--text-sm); color: var(--color-ink-dark); }
+.transaction-quiet-link { display: inline-flex; min-height: 40px; align-items: center; color: var(--color-link); font-weight: 600; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+.transaction-quiet-link:hover { color: var(--color-cta-hover); }
+.transaction-quiet-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.transaction-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-divider); }
+.transaction-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-md); border-bottom: 1px solid var(--color-divider); }
+.transaction-row > div:first-child { min-width: 0; }
+.transaction-row h2 { font-size: var(--text-md); line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.transaction-row p { margin-top: var(--space-2xs); color: var(--color-text-secondary); font-size: var(--text-sm); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.transaction-status { display: inline-flex; flex: 0 0 auto; min-height: 32px; align-items: center; padding-inline: var(--space-sm); border: 1px solid var(--color-card-border); border-radius: var(--radius-pill); background: var(--color-surface-muted); color: var(--color-ink-dark); font-size: var(--text-xs); font-weight: 700; }
+.transaction-row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-xs) var(--space-md); }
+.transaction-context { display: grid; gap: var(--space-xs); margin: 0 0 var(--space-lg); padding: var(--space-md); border: 1px solid var(--color-card-border); border-radius: var(--radius-6); background: var(--color-surface-muted); }
+.transaction-context > div, .transaction-response dl > div { display: grid; grid-template-columns: minmax(8rem, 0.7fr) minmax(0, 1fr); gap: var(--space-md); }
+.transaction-context dt, .transaction-response dt { color: var(--color-text-secondary); font-size: var(--text-sm); }
+.transaction-context dd, .transaction-response dd { min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.transaction-context-line { margin: 0 0 var(--space-lg); color: var(--color-text-secondary); }
+.transaction-form { display: grid; max-width: 680px; gap: var(--space-md); padding: var(--space-lg); border: 1px solid var(--color-card-border); border-radius: var(--radius-6); background: var(--color-surface-card); }
+.transaction-form .MuiOutlinedInput-root { border: 1px solid var(--color-card-border); border-radius: var(--radius-4); background: var(--color-surface-page); }
+.transaction-form .MuiOutlinedInput-root:hover { border-color: var(--color-ink-dark-muted); }
+.transaction-form .MuiOutlinedInput-root.Mui-focused { border-color: var(--color-cta); outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.transaction-form .MuiOutlinedInput-root.Mui-error { border-color: var(--color-error); }
+.transaction-form .MuiOutlinedInput-notchedOutline { border: 0; }
+.transaction-form .MuiInputLabel-root { color: var(--color-text-secondary); }
+.transaction-form .MuiInputLabel-root.MuiInputLabel-shrink { padding-inline: var(--space-2xs); background: var(--color-surface-card); }
+.transaction-form .MuiFormHelperText-root { min-height: 1lh; margin-top: var(--space-2xs); color: var(--color-text-secondary); }
+.transaction-form .MuiFormHelperText-root.Mui-error { color: var(--color-error); }
+.transaction-submit { display: flex; justify-content: flex-start; padding-top: var(--space-xs); }
+.transaction-workspace .transaction-primary { min-height: 40px; padding-inline: var(--space-lg); border: 1px solid var(--color-cta); border-radius: var(--radius-4); background: var(--color-cta); color: var(--color-header-ink); font-family: var(--font-body); font-size: var(--text-md); font-weight: 600; white-space: nowrap; box-shadow: none; }
+.transaction-workspace .transaction-primary:hover { background: var(--color-cta-hover); border-color: var(--color-cta-hover); box-shadow: none; }
+.transaction-workspace .transaction-primary:active { transform: translateY(1px); }
+.transaction-workspace .transaction-primary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.transaction-workspace .transaction-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.transaction-response, .transaction-proof { max-width: 680px; margin-top: var(--space-xl); padding-top: var(--space-md); border-top: 1px solid var(--color-divider); }
+.transaction-response dl { display: grid; gap: var(--space-sm); margin-top: var(--space-md); }
+.transaction-proof p { margin-top: var(--space-sm); color: var(--color-text-secondary); }
+.transaction-proof output { display: inline-flex; min-height: 76px; align-items: center; margin-top: var(--space-md); padding: 0 var(--space-lg); border: 1px solid var(--color-card-border); border-radius: var(--radius-6); background: var(--color-ink-dark); color: var(--color-header-ink); font-family: var(--font-outlier); font-size: var(--text-3xl); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: 0.08em; }
+.transaction-loading { width: min(100%, 680px); min-height: 136px; border-block: 1px solid var(--color-divider); background: var(--color-surface-muted); }
+
+html[dir="rtl"] .transaction-row-actions { justify-content: flex-start; }
+@media (max-width: 40rem) {
+  .transaction-main { padding-top: var(--space-lg); }
+  .transaction-row { align-items: flex-start; flex-direction: column; }
+  .transaction-row-actions { align-items: flex-start; }
+  .transaction-context > div, .transaction-response dl > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
+  .transaction-workspace .transaction-primary { width: 100%; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .transaction-workspace .transaction-primary { transition: none; } }

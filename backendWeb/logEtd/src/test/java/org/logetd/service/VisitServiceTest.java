@@ -7,6 +7,7 @@ import org.logetd.domain.booking.VisitRepository;
 import org.logetd.domain.listing.Listing;
 import org.logetd.domain.listing.ListingRepository;
 import org.logetd.domain.user.User;
+import org.logetd.dto.VisitPageResponse;
 import org.logetd.dto.VisitProofRequest;
 import org.logetd.dto.VisitRequest;
 import org.logetd.dto.VisitResponse;
@@ -17,9 +18,12 @@ import org.logetd.shared.VisitStatus;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -181,6 +185,51 @@ class VisitServiceTest {
 
         assertEquals("VISIT_NOT_CONFIRMED", ex.getCode());
         assertEquals(409, ex.getStatus().value());
+    }
+
+    @Test
+    void listForTenantIsScopedAndNeverRevealsProofCode() {
+        when(visitRepository.findByTenantIdOrderByIdAsc(eq(1L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(visit(VisitStatus.CONFIRMED, "123456"))));
+
+        VisitPageResponse response = service.list(tenant, 0, 20);
+
+        assertEquals(1, response.content().size());
+        assertEquals(100L, response.content().get(0).id());
+        assertEquals(VisitStatus.CONFIRMED, response.content().get(0).status());
+        assertNull(response.content().get(0).proofCode(), "le code reste réservé à la confirmation");
+        assertEquals(0, response.page());
+        assertEquals(20, response.size());
+        verify(visitRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void listForOwnerIsScopedToOwnedListings() {
+        when(visitRepository.findByListingOwnerIdOrderByIdAsc(eq(2L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(visit(VisitStatus.REQUESTED, null))));
+
+        assertEquals(1, service.list(owner, 0, 20).content().size());
+        verify(visitRepository, never()).findByTenantIdOrderByIdAsc(any(), any());
+    }
+
+    @Test
+    void listForAdminReturnsAllVisits() {
+        when(visitRepository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(visit(VisitStatus.PROVEN, null))));
+
+        assertEquals(1, service.list(user(3L, Role.ADMIN), 0, 20).content().size());
+        verify(visitRepository, never()).findByTenantIdOrderByIdAsc(any(), any());
+        verify(visitRepository, never()).findByListingOwnerIdOrderByIdAsc(any(), any());
+    }
+
+    @Test
+    void listRejectsInvalidPaging() {
+        assertEquals("INVALID_PAGE", assertThrows(ApiException.class,
+                () -> service.list(tenant, -1, 20)).getCode());
+        assertEquals("INVALID_PAGE_SIZE", assertThrows(ApiException.class,
+                () -> service.list(tenant, 0, 0)).getCode());
+        assertEquals("PAGE_SIZE_TOO_LARGE", assertThrows(ApiException.class,
+                () -> service.list(tenant, 0, 51)).getCode());
     }
 
     private Instant future() {

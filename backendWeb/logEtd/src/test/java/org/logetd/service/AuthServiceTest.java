@@ -47,13 +47,13 @@ class AuthServiceTest {
     private AuthService authService;
 
     private final RegisterRequest registerRequest = new RegisterRequest(
-            "+21612345678", "etudiant@monastir.tn", "password123", "Etudiant Test", Role.TENANT);
+            "+21612345678", "etudiant@monastir.tn", "Password123!", "Etudiant Test", Role.TENANT);
 
     @Test
     void registerRefusesAdminRole() {
         ApiException ex = assertThrows(ApiException.class,
                 () -> authService.register(new RegisterRequest(
-                        "+21612345678", "admin@monastir.tn", "password123", "Admin", Role.ADMIN)));
+                        "+21612345678", "admin@monastir.tn", "Password123!", "Admin", Role.ADMIN)));
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
         assertEquals("REGISTER_ROLE_NOT_ALLOWED", ex.getCode());
@@ -87,7 +87,7 @@ class AuthServiceTest {
         verify(userRepository).save(captor.capture());
         String hash = captor.getValue().getPasswordHash();
         assertTrue(hash.matches("^\\$2[aby]\\$12\\$.+$"), "Attendu un hash BCrypt coût 12 : " + hash);
-        assertTrue(realEncoder.matches("password123", hash));
+        assertTrue(realEncoder.matches("Password123!", hash));
         assertEquals(UserStatus.ACTIVE, captor.getValue().getStatus());
     }
 

@@ -1,5 +1,6 @@
 package org.logetd.service;
 
+import org.logetd.dto.PhotoFile;
 import org.logetd.shared.ApiErrorResponse;
 import org.logetd.shared.ApiException;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,6 +51,26 @@ public class FileStorageService {
                     "Impossible d'enregistrer la photo.");
         }
         return fileName;
+    }
+
+    /** Lecture pour la route protégée ; le nom de fichier reste validé par resolve(). */
+    public PhotoFile read(String fileName) {
+        try {
+            return new PhotoFile(Files.readAllBytes(resolve(fileName)), contentType(fileName));
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PHOTO_NOT_FOUND", "Photo introuvable.");
+        }
+    }
+
+    private String contentType(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        String extension = dot < 0 ? "" : fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
+        return switch (extension) {
+            case "jpg", "jpeg" -> "image/jpeg";
+            case "png" -> "image/png";
+            case "webp" -> "image/webp";
+            default -> "application/octet-stream";
+        };
     }
 
     /** Suppression best-effort utilisée en cas d'échec métier après écriture du fichier. */

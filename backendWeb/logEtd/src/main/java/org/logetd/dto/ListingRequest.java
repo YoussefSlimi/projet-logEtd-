@@ -25,10 +25,19 @@ public record ListingRequest(
 
         Boolean furnished,
         Boolean chargesIncluded,
-        Boolean internetIncluded
+        Boolean internetIncluded,
+        Double latitude,
+        Double longitude
 ) {
     /** Constructeur historique (Étape 3) conservé pour compatibilité. */
     public ListingRequest(String title, String description, String city, String exactAddress, GenderRule genderRule) {
-        this(title, description, city, exactAddress, genderRule, null, false, false, false);
+        this(title, description, city, exactAddress, genderRule, null, false, false, false, null, null);
+    }
+
+    /** Constructeur historique (Étape 7) conservé pour compatibilité. */
+    public ListingRequest(String title, String description, String city, String exactAddress, GenderRule genderRule,
+                          String district, Boolean furnished, Boolean chargesIncluded, Boolean internetIncluded) {
+        this(title, description, city, exactAddress, genderRule, district, furnished, chargesIncluded,
+                internetIncluded, null, null);
     }
 }

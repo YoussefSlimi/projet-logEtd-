@@ -58,7 +58,7 @@ class ListingSearchServiceTest {
 
         assertEquals(1, response.content().size());
         assertEquals("Monastir", response.content().get(0).city());
-        assertEquals("vitrine.jpg", response.content().get(0).photoPath());
+        assertEquals("/api/v1/listings/1/photos/7", response.content().get(0).photoUrl());
         assertEquals(415000L, response.content().get(0).monthlyCostFromMillimes());
         assertEquals(1, response.totalElements());
         assertEquals(20, response.size());
@@ -133,6 +133,58 @@ class ListingSearchServiceTest {
         assertTrue(response.content().isEmpty());
     }
 
+    @Test
+    void mapReturnsRoundedCoordinatesAndCheapestCost() {
+        Listing localized = listing(1L);
+        localized.setLatitude(10.123456);
+        localized.setLongitude(10.987654);
+        when(listingRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(localized)));
+        when(placeRepository.findByListingIdInOrderByListingIdAscIdAsc(List.of(1L)))
+                .thenReturn(List.of(place(10L, 350000L, 50000L, 15000L)));
+        when(listingPhotoRepository.findByListingIdInOrderBySortOrderAsc(List.of(1L)))
+                .thenReturn(List.of(photo("vitrine.jpg")));
+
+        var points = service.map(new org.logetd.dto.ListingMapCriteria(null, null, null, null, 500));
+
+        assertEquals(1, points.size());
+        assertEquals(10.123, points.get(0).latitude());
+        assertEquals(10.988, points.get(0).longitude());
+        assertEquals(415000L, points.get(0).monthlyCostFromMillimes());
+    }
+
+    @Test
+    void mapRejectsInvertedLatitudeBounds() {
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.map(new org.logetd.dto.ListingMapCriteria(11.0, 10.0, null, null, 500)));
+
+        assertEquals(400, ex.getStatus().value());
+        assertEquals("INVALID_LATITUDE_RANGE", ex.getCode());
+    }
+
+    @Test
+    void mapExcludesPlacesBookedForRequestedPeriodAndReturnsAvailablePrice() {
+        Listing localized = listing(1L);
+        localized.setLatitude(35.78);
+        localized.setLongitude(10.81);
+        localized.setStatus(ListingStatus.PUBLISHED);
+        when(listingRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(localized)));
+        when(placeRepository.findByListingIdInOrderByListingIdAscIdAsc(List.of(1L)))
+                .thenReturn(List.of(place(10L, 350000L, 50000L, 0L), place(11L, 400000L, 25000L, 0L)));
+        when(bookingRepository.findBookedPlaceIds(any(), any(), any())).thenReturn(Set.of(10L));
+        when(listingPhotoRepository.findByListingIdInOrderBySortOrderAsc(List.of(1L))).thenReturn(List.of());
+
+        var criteria = new org.logetd.dto.ListingMapCriteria(null, null, null, null,
+                "Monastir", null, null, null, null, null, null, null,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 10), 500);
+        var points = service.map(criteria);
+
+        assertEquals(1, points.size());
+        assertEquals(425000L, points.get(0).monthlyCostFromMillimes());
+        verify(bookingRepository).findBookedPlaceIds(any(), any(), any());
+    }
+
     private ListingSearchCriteria criteria(Long min, Long max, LocalDate start, LocalDate end, int page, int size) {
         return new ListingSearchCriteria("Monastir", null, min, max, GenderRule.MIXED,
                 null, null, null, start, end, page, size);
@@ -162,6 +214,7 @@ class ListingSearchServiceTest {
 
     private ListingPhoto photo(String path) {
         ListingPhoto photo = new ListingPhoto();
+        photo.setId(7L);
         photo.setListing(listing(1L));
         photo.setPath(path);
         return photo;

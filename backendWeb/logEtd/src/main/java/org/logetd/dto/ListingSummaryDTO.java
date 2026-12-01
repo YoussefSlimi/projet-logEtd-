@@ -12,7 +12,9 @@ public record ListingSummaryDTO(Long id,
                                 String district,
                                 GenderRule genderRule,
                                 ListingStatus status,
-                                String photoPath,
+                                String photoUrl,
                                 Long monthlyCostFromMillimes,
-                                List<PlaceSummaryDTO> places) {
+                                List<PlaceSummaryDTO> places,
+                                 Double latitude,
+                                 Double longitude) {
 }

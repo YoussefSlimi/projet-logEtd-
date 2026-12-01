@@ -4,9 +4,12 @@ import jakarta.validation.Valid;
 import org.logetd.domain.user.User;
 import org.logetd.dto.ListingRequest;
 import org.logetd.dto.ListingResponse;
+import org.logetd.dto.PhotoFile;
+import org.logetd.dto.PhotoResponse;
 import org.logetd.dto.PlaceRequest;
 import org.logetd.service.ListingService;
 import org.logetd.shared.ApiException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -41,9 +44,34 @@ public class ListingController {
                 .body(listingService.create(currentUser(authentication), request));
     }
 
+    /** Espace propriétaire : la liste réelle de ses annonces, quel que soit leur statut. */
+    @GetMapping("/mine")
+    public List<ListingResponse> mine(Authentication authentication) {
+        return listingService.mine(currentUser(authentication));
+    }
+
+    /** Lecture publique : un lecteur anonyme ne voit que les annonces PUBLISHED et les coordonnées arrondies. */
     @GetMapping("/{id}")
     public ListingResponse getById(@PathVariable Long id, Authentication authentication) {
-        return listingService.getById(id, currentUser(authentication));
+        return listingService.getById(id, optionalUser(authentication));
+    }
+
+    /** URLs relatives des photos ; aucun chemin de stockage n'est exposé. */
+    @GetMapping("/{id}/photos")
+    public List<PhotoResponse> photos(@PathVariable Long id, Authentication authentication) {
+        return listingService.photos(id, optionalUser(authentication));
+    }
+
+    /** Octets de la photo, accessibles uniquement si l'annonce est visible par le lecteur. */
+    @GetMapping("/{listingId}/photos/{photoId}")
+    public ResponseEntity<byte[]> photoBytes(@PathVariable Long listingId,
+                                             @PathVariable Long photoId,
+                                             Authentication authentication) {
+        PhotoFile file = listingService.photoFile(listingId, photoId, optionalUser(authentication));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .cacheControl(CacheControl.noStore())
+                .body(file.content());
     }
 
     @PutMapping("/{id}")
@@ -78,5 +106,12 @@ public class ListingController {
             return user;
         }
         throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Authentification requise.");
+    }
+
+    private User optionalUser(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof User user) {
+            return user;
+        }
+        return null;
     }
 }

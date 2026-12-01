@@ -15,21 +15,23 @@ Le modèle de données, les statuts et les règles métier sont décrits dans `.
 
 ## Configuration
 
-Fichier : `src/main/resources/application.properties`
+Fichier : `src/main/resources/application.properties`. **Aucun secret n'est versionné** : les valeurs sensibles sont lues depuis l'environnement (ARR-01, D-010).
 
-| Propriété | Valeur de développement |
-|---|---|
-| `spring.datasource.url` | `jdbc:postgresql://localhost:5432/logetd` |
-| `spring.datasource.username` / `password` | `postgres` / `admin` |
-| `server.port` | **8082** |
-| `app.jwt.access-token-ttl-seconds` | `900` (15 min) |
-| `app.jwt.refresh-token-ttl-seconds` | `604800` (7 jours) |
-| `app.storage.photos-dir` | `uploads/photos` |
-| `app.storage.payment-proofs-dir` | `uploads/payment-proofs` |
-| `app.admin.bootstrap.enabled` | `true` |
-| `app.admin.bootstrap.email` / `password` | `admin@logetd.local` / `Admin123!` |
+| Variable d'environnement | Propriété | Défaut |
+|---|---|---|
+| `DB_URL` | `spring.datasource.url` | `jdbc:postgresql://localhost:5432/logetd` |
+| `DB_USERNAME` | `spring.datasource.username` | `postgres` |
+| `DB_PASSWORD` | `spring.datasource.password` | **(requise)** |
+| `JWT_SECRET` | `app.jwt.secret` | *(vide : clé JWT éphémère, développement uniquement)* |
+| `ADMIN_BOOTSTRAP_ENABLED` | `app.admin.bootstrap.enabled` | `false` |
+| `ADMIN_PHONE` | `app.admin.bootstrap.phone` | *(vide)* |
+| `ADMIN_EMAIL` | `app.admin.bootstrap.email` | *(vide)* |
+| `ADMIN_PASSWORD` | `app.admin.bootstrap.password` | *(vide)* |
+| `ADMIN_FULL_NAME` | `app.admin.bootstrap.fullName` | `Administrateur` |
 
-⚠️ Mot de passe PostgreSQL, secret JWT et mot de passe admin sont des valeurs de **développement**. À externaliser via variables d'environnement en production.
+Les autres propriétés restent dans le fichier : `server.port=8082`, `app.jwt.access-token-ttl-seconds=900` (15 min), `app.jwt.refresh-token-ttl-seconds=604800` (7 jours), `app.storage.photos-dir=uploads/photos`, `app.storage.payment-proofs-dir=uploads/payment-proofs`, `app.websocket.ticket-ttl-seconds=60` (durée de vie du ticket de handshake WebSocket).
+
+⚠️ Définir `DB_PASSWORD` pour tout démarrage. Sans `DB_PASSWORD`, l'application s'arrête immédiatement avec un message explicite (`DB_PASSWORD est absent : ...`) avant l'ouverture des connexions JDBC ; la pile Hibernate `SCRAM-based authentication, but no password was provided` n'apparaît plus. En production, définir aussi `JWT_SECRET` (base64 d'au moins 32 octets) : sans lui, une clé aléatoire est générée au démarrage et les jetons sont invalidés à chaque redémarrage. Le compte ADMIN n'est créé que si `ADMIN_BOOTSTRAP_ENABLED=true` **et** `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` renseignés.
 
 Flyway s'exécute après Hibernate via un `ApplicationRunner` et la migration `V1__exclusion_constraint.sql` ajoute la contrainte PostgreSQL anti-chevauchement sur les réservations actives.
 
@@ -46,33 +48,40 @@ Console attendue : `Tomcat started on port(s): 8082`.
 
 ### Ligne de commande
 
-`mvn` n'est pas sur le PATH de la machine ; utiliser le wrapper :
+`mvn` n'est pas sur le PATH de la machine ; utiliser le wrapper. Depuis PowerShell, fournir les variables locales (valeurs non versionnées) :
 
 ```powershell
+$env:DB_PASSWORD = '<mot-de-passe-postgresql-local>'
+$env:JWT_SECRET  = '<secret-base64-d-au-moins-32-octets>'
 .\mvnw.cmd -B clean test
 .\mvnw.cmd spring-boot:run
 ```
 
-Les tests : **145 tests, 0 échec, 0 erreur** (dernière exécution validée).
+Le plugin Surefire limite la taille des pools Hikari pendant les tests : plusieurs contextes Spring sont chargés et la valeur par défaut peut épuiser les connexions de PostgreSQL en local.
+
+Les tests : **192 tests, 0 échec, 0 erreur** (dernière exécution : 2026-11-27, ARR-01 à ARR-06 inclus + 3 tests du durcissement D-016).
 
 ## Au premier démarrage
 
-Une seule donnée est créée : le compte **ADMIN** de bootstrap (`admin@logetd.local` / `Admin123!`), uniquement si l'email et le téléphone sont libres. Aucune annonce, réservation ou paiement de test n'est inséré automatiquement.
+Aucune donnée n'est créée automatiquement : le bootstrap ADMIN est désactivé par défaut. Pour l'activer en local, positionner `ADMIN_BOOTSTRAP_ENABLED=true` et fournir `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` avant le démarrage. Le compte est alors créé uniquement si l'email et le téléphone sont libres. Aucune annonce, réservation ou paiement de test n'est inséré automatiquement.
 
-Endpoints immédiats avec ce compte :
+Endpoints disponibles avec un compte ADMIN :
 
 ```http
-POST /api/v1/auth/login   {"identifier":"admin@logetd.local","password":"Admin123!"}
+POST /api/v1/auth/login   {"identifier":"<email-admin>","password":"<mot-de-passe-admin>"}
 GET  /api/v1/admin/queue
+GET  /api/v1/admin/listings
 GET  /api/v1/admin/audit?page=0&size=20
 GET  /api/v1/listings
 ```
+
+Avec un compte OWNER, `GET /api/v1/listings/mine` renvoie toutes ses annonces, quel que soit leur statut.
 
 ## API
 
 Préfixe : `/api/v1`. Contrat complet : `docs/05-api/API_ENDPOINTS.md`.
 
-Collection Postman prête à importer : `docs/postman/logEtd.postman_collection.json` (baseUrl `http://localhost:8082`, 31 requêtes, scripts pour stocker les tokens).
+Collection Postman prête à importer : `docs/postman/logEtd.postman_collection.json` (baseUrl `http://localhost:8082`, 40 requêtes, scripts pour stocker les tokens).
 
 Groupes :
 
@@ -81,7 +90,7 @@ Groupes :
 - Réservations : création + transitions `accept`, `deposit-pending`, `confirm`
 - Visites : demande, confirmation avec `proofCode`, preuve
 - Paiements : déclaration multipart + `Idempotency-Key`, confirmation, historique
-- Messagerie : REST + WebSocket `/ws/messages`
+- Messagerie : `POST /ws/ticket` (ticket court à usage unique), REST + WebSocket `/ws/messages?ticket=...`
 - Signalements : `POST /reports`
 - Administration : `queue`, `validate`, `refuse`, `audit`
 

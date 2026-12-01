@@ -3,15 +3,18 @@ package org.logetd.controller;
 import org.junit.jupiter.api.Test;
 import org.logetd.domain.user.User;
 import org.logetd.domain.user.UserRepository;
+import org.logetd.dto.VisitPageResponse;
 import org.logetd.dto.VisitResponse;
 import org.logetd.security.JwtService;
 import org.logetd.service.VisitService;
+import org.logetd.shared.ApiException;
 import org.logetd.shared.Role;
 import org.logetd.shared.UserStatus;
 import org.logetd.shared.VisitStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,6 +26,7 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -105,6 +109,37 @@ class VisitControllerTest {
                         .content("{\"proofCode\":\"123456\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    @Test
+    void listReturnsPaginatedVisitDtosWithoutProofCode() throws Exception {
+        when(visitService.list(any(), eq(1), eq(20))).thenReturn(page());
+
+        mockMvc.perform(get("/api/v1/visits?page=1&size=20")
+                        .header("Authorization", bearer(1L, Role.TENANT)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(100))
+                .andExpect(jsonPath("$.content[0].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.content[0].proofCode").doesNotExist())
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void listRejectsOversizedPage() throws Exception {
+        when(visitService.list(any(), eq(0), eq(51))).thenThrow(new ApiException(
+                HttpStatus.BAD_REQUEST, "PAGE_SIZE_TOO_LARGE", "La taille de page ne peut pas dépasser 50."));
+
+        mockMvc.perform(get("/api/v1/visits?size=51")
+                        .header("Authorization", bearer(3L, Role.ADMIN)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PAGE_SIZE_TOO_LARGE"));
+    }
+
+    private VisitPageResponse page() {
+        return new VisitPageResponse(java.util.List.of(response(VisitStatus.CONFIRMED, null)),
+                1, 20, 1, 1);
     }
 
     private VisitResponse response(VisitStatus status, String proofCode) {

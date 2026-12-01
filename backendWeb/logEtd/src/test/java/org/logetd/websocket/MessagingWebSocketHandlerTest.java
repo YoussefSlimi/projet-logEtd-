@@ -3,27 +3,26 @@ package org.logetd.websocket;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.logetd.domain.user.User;
-import org.logetd.domain.user.UserRepository;
 import org.logetd.dto.MessageRequest;
 import org.logetd.dto.MessageResponse;
-import org.logetd.security.JwtService;
 import org.logetd.service.MessagingService;
 import org.logetd.service.MessageBroadcaster;
-import org.logetd.shared.Role;
+import org.logetd.service.WebSocketTicketService;
+import org.logetd.shared.ApiException;
 import org.logetd.shared.UserStatus;
 import tools.jackson.databind.ObjectMapper;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.net.URI;
 import java.time.Instant;
-import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
@@ -34,13 +33,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class MessagingWebSocketHandlerTest {
 
-    private static final String SECRET = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
-
-    private final JwtService jwtService = new JwtService(SECRET, 900, 604800);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Mock
-    private UserRepository userRepository;
+    private WebSocketTicketService ticketService;
     @Mock
     private MessagingService messagingService;
     @Mock
@@ -49,8 +45,7 @@ class MessagingWebSocketHandlerTest {
     private WebSocketSession session;
 
     @Test
-    void missingTokenIsRejectedAtHandshake() throws Exception {
-        when(session.getHandshakeHeaders()).thenReturn(new HttpHeaders());
+    void missingTicketIsRejectedAtHandshake() throws Exception {
         when(session.getUri()).thenReturn(URI.create("ws://localhost/ws/messages"));
         when(session.isOpen()).thenReturn(true);
         MessagingWebSocketHandler handler = handler();
@@ -59,26 +54,39 @@ class MessagingWebSocketHandlerTest {
 
         assertSentPayloadContains("UNAUTHENTICATED");
         verify(session).close(any(CloseStatus.class));
+        verify(ticketService, never()).consume(any());
         verify(messagingService, never()).send(any(), any());
     }
 
     @Test
-    void invalidTokenIsRejectedAtHandshake() throws Exception {
-        HttpHeaders headers = new HttpHeaders();
-        headers.set(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt");
-        when(session.getHandshakeHeaders()).thenReturn(headers);
+    void invalidOrReusedTicketIsRejectedAtHandshake() throws Exception {
+        when(session.getUri()).thenReturn(URI.create("ws://localhost/ws/messages?ticket=reused"));
+        when(session.isOpen()).thenReturn(true);
+        when(ticketService.consume("reused")).thenThrow(
+                new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_TICKET", "Ticket déjà utilisé."));
+        MessagingWebSocketHandler handler = handler();
+
+        handler.afterConnectionEstablished(session);
+
+        assertSentPayloadContains("INVALID_TICKET");
+        verify(session).close(any(CloseStatus.class));
+    }
+
+    @Test
+    void accessTokenInQueryIsNoLongerAccepted() throws Exception {
+        when(session.getUri()).thenReturn(URI.create("ws://localhost/ws/messages?token=access-jwt"));
         when(session.isOpen()).thenReturn(true);
         MessagingWebSocketHandler handler = handler();
 
         handler.afterConnectionEstablished(session);
 
-        assertSentPayloadContains("INVALID_TOKEN");
-        verify(session).close(any(CloseStatus.class));
+        assertSentPayloadContains("UNAUTHENTICATED");
+        verify(ticketService, never()).consume(any());
     }
 
     @Test
     void subscribeRegistersSessionForBooking() throws Exception {
-        authenticateWithQueryToken();
+        authenticateWithTicket("ticket-subscribe");
         MessagingWebSocketHandler handler = handler();
         when(session.getId()).thenReturn("s1");
         when(session.isOpen()).thenReturn(true);
@@ -86,6 +94,7 @@ class MessagingWebSocketHandlerTest {
         handler.afterConnectionEstablished(session);
         handler.handleMessage(session, new TextMessage("{\"type\":\"SUBSCRIBE\",\"bookingId\":7}"));
 
+        verify(ticketService).consume("ticket-subscribe");
         verify(messagingService).requireBookingParticipant(any(), org.mockito.ArgumentMatchers.eq(7L));
         verify(broadcaster).subscribe(7L, session);
         assertSentPayloadContains("SUBSCRIBED");
@@ -93,7 +102,7 @@ class MessagingWebSocketHandlerTest {
 
     @Test
     void messageFrameUsesSameServiceAsRestFallback() throws Exception {
-        authenticateWithHeaderToken();
+        authenticateWithTicket("ticket-message");
         MessagingWebSocketHandler handler = handler();
         when(session.getId()).thenReturn("s1");
         when(messagingService.send(any(), any())).thenReturn(new MessageResponse(
@@ -105,13 +114,12 @@ class MessagingWebSocketHandlerTest {
 
         ArgumentCaptor<MessageRequest> request = ArgumentCaptor.forClass(MessageRequest.class);
         verify(messagingService).send(any(), request.capture());
-        org.junit.jupiter.api.Assertions.assertEquals(7L, request.getValue().bookingId());
-        org.junit.jupiter.api.Assertions.assertEquals("Bonjour", request.getValue().content());
+        assertEquals(7L, request.getValue().bookingId());
+        assertEquals("Bonjour", request.getValue().content());
     }
 
     @Test
     void unauthenticatedSessionCannotSendMessages() throws Exception {
-        when(session.getHandshakeHeaders()).thenReturn(new HttpHeaders());
         when(session.getUri()).thenReturn(URI.create("ws://localhost/ws/messages"));
         when(session.getId()).thenReturn("s1");
         MessagingWebSocketHandler handler = handler();
@@ -124,30 +132,17 @@ class MessagingWebSocketHandlerTest {
     }
 
     private MessagingWebSocketHandler handler() {
-        return new MessagingWebSocketHandler(jwtService, userRepository,
-                messagingService, broadcaster, objectMapper);
+        return new MessagingWebSocketHandler(ticketService, messagingService, broadcaster, objectMapper);
     }
 
-    private void authenticateWithQueryToken() {
-        String token = jwtService.generateAccessToken(1L, Role.TENANT);
-        when(session.getHandshakeHeaders()).thenReturn(new HttpHeaders());
-        when(session.getUri()).thenReturn(
-                URI.create("ws://localhost/ws/messages?token=" + token));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(activeUser(1L)));
-    }
-
-    private void authenticateWithHeaderToken() {
-        String token = jwtService.generateAccessToken(1L, Role.TENANT);
-        HttpHeaders headers = new HttpHeaders();
-        headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        when(session.getHandshakeHeaders()).thenReturn(headers);
-        when(userRepository.findById(1L)).thenReturn(Optional.of(activeUser(1L)));
+    private void authenticateWithTicket(String ticket) {
+        when(session.getUri()).thenReturn(URI.create("ws://localhost/ws/messages?ticket=" + ticket));
+        when(ticketService.consume(ticket)).thenReturn(activeUser(1L));
     }
 
     private User activeUser(Long id) {
         User user = new User();
         user.setId(id);
-        user.setRole(Role.TENANT);
         user.setStatus(UserStatus.ACTIVE);
         return user;
     }

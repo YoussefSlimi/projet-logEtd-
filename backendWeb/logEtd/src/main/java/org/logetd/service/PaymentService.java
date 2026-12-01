@@ -137,7 +137,9 @@ public class PaymentService {
                     "Cette clé d'idempotence a déjà été utilisée pour un autre appel.");
         }
         requirePaymentOwner(payment, owner);
-        if (payment.getStatus() == PaymentStatus.CONFIRMED || payment.getStatus() == PaymentStatus.BLOCKED) {
+        if (payment.getStatus() == PaymentStatus.CONFIRMED || payment.getStatus() == PaymentStatus.BLOCKED
+                || payment.getStatus() == PaymentStatus.ARCHIVED
+                || payment.getStatus() == PaymentStatus.CLOSED) {
             throw new ApiException(HttpStatus.CONFLICT, "PAYMENT_STATUS_INVALID",
                     "Le statut de ce paiement ne permet pas cette action.");
         }

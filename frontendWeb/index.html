@@ -3,8 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Connectez-vous à logEtd pour gérer votre logement étudiant à Monastir." />
-    <title>Se connecter · logEtd</title>
+    <meta name="theme-color" content="#151616" />
+    <script>
+      try {
+        var theme = localStorage.getItem('logetd-theme') === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#F7F4ED' : '#151616');
+      } catch (error) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
+    <meta name="description" content="logEtd, plateforme de logement étudiant à Monastir : recherche, visites et réservations." />
+    <title>logEtd · Logement étudiant à Monastir</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>
